@@ -4,7 +4,7 @@
 
 Part of the **Real Miami Suite**:
 - **Real-South-Florida** *(this repo — crash-free map & HUD place names)*
-- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(3D exterior signage `.dgtex` overrides: Kaseya Center, E11EVEN, Club Space, Hard Rock, MIA, chains)*
+- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(3D exterior signage `.dgtex` overrides: Kaseya Center, Hard Rock Stadium, E11EVEN, Shell, Chase, Citibank, Wells Fargo, Bank of America, TD Bank)*
 - [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(in-game phone rebrand: RydeMe → Uber, BuckMe → Cash App, WhatUp → WhatsApp, Snapmatic → Instagram, WAiNK → ChatGPT)*
 
 ---
