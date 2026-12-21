@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.2
+- Fixed mall mapping accuracy: **Evergreen Mall → Sawgrass Mills** (Sunrise / Broward) and **Galaxy Mall → Aventura Mall**.
+
 ## v1.0.1
 - Added **VCIA → MIA** (all 3 overview map / UI hashes) plus 14 airport terminal, concourse, and real MIA garage labels (`MIA Central`, `MIA Terminal`, `MIA Dolphin Garage`, `MIA Flamingo Garage`, etc.) — now **106 places / 226 verified hashes**.
 

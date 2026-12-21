@@ -4,8 +4,9 @@
 
 Part of the **Real Miami Suite**:
 - **Real-South-Florida** *(this repo — crash-free map & HUD place names)*
-- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(3D exterior signage `.dgtex` overrides: Kaseya Center, Hard Rock Stadium, E11EVEN, Shell, Chase, Citibank, Wells Fargo, Bank of America, TD Bank)*
-- [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(in-game phone rebrand: RydeMe → Uber, BuckMe → Cash App, WhatUp → WhatsApp, Snapmatic → Instagram, WAiNK → ChatGPT)*
+- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(36 original 3D world signage `.dgtex` overrides)*
+- [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(in-game phone rebrand & icons)*
+- [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(crash-free real car makes & firearm brands)*
 
 ---
 
@@ -35,7 +36,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
 5. Launch GTA VI and check `vise.log` for:
    ```text
-   [RealSouthFlorida] v1.0.1 loaded: 226 text label(s) overridden (0 failed)
+   [RealSouthFlorida] v1.0.2 loaded: 226 text label(s) overridden (0 failed)
    ```
 
 ---
@@ -47,7 +48,7 @@ Open `<runner>\scripts\lib\real_south_florida_places.luau` in any text editor:
 
 ---
 
-## Included Locations (91 Places)
+## Included Locations (106 Places)
 | In-Game Name | Real South Florida Name | Category |
 |---|---|---|
 | Leonida | **Florida** | State, Waters & Parks |
@@ -138,9 +139,13 @@ Open `<runner>\scripts\lib\real_south_florida_places.luau` in any text editor:
 | V-Rock | **Hard Rock Cafe** | Arenas, Stadiums, Malls & Nightlife |
 | Merlin's Palace Casino | **Magic City Casino** | Arenas, Stadiums, Malls & Nightlife |
 | Vice City Oceanarium | **Miami Seaquarium** | Arenas, Stadiums, Malls & Nightlife |
-| Evergreen Mall | **Aventura Mall** | Arenas, Stadiums, Malls & Nightlife |
-| Galaxy Mall | **Sawgrass Mills** | Arenas, Stadiums, Malls & Nightlife |
+| Evergreen Mall | **Sawgrass Mills** | Arenas, Stadiums, Malls & Nightlife |
+| Galaxy Mall | **Aventura Mall** | Arenas, Stadiums, Malls & Nightlife |
 | Vice Museum | **The Bass** | Arenas, Stadiums, Malls & Nightlife |
+| VCIA | **MIA** | Miami International Airport |
+| VCIA Gator Parking | **MIA Dolphin Garage** | Miami International Airport |
+| VCIA Manatee Parking | **MIA Flamingo Garage** | Miami International Airport |
+| VCIA Central / N. Terminal / Concourses | **MIA Terminals & Concourses** | Miami International Airport |
 
 ---
 

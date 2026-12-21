@@ -125,8 +125,8 @@ Config.categories = {
         { orig = "V-Rock", name = "Hard Rock Cafe", hashes = { 0x46BFF9F2, 0xC93A6878 } },
         { orig = "Merlin's Palace Casino", name = "Magic City Casino", hashes = { 0x963D8A1D } },
         { orig = "Vice City Oceanarium", name = "Miami Seaquarium", hashes = { 0x5870B3BB } },
-        { orig = "Evergreen Mall", name = "Aventura Mall", hashes = { 0x4D30F9F9, 0x605888B4, 0x723DA8E6, 0x831550F4, 0xC43F9324 } },
-        { orig = "Galaxy Mall", name = "Sawgrass Mills", hashes = { 0xB0785836 } },
+        { orig = "Evergreen Mall", name = "Sawgrass Mills", hashes = { 0x4D30F9F9, 0x605888B4, 0x723DA8E6, 0x831550F4, 0xC43F9324 } },
+        { orig = "Galaxy Mall", name = "Aventura Mall", hashes = { 0xB0785836 } },
         { orig = "Vice Museum", name = "The Bass", hashes = { 0x0F7E4AF1 } },
         -- Miami International Airport (VCIA -> MIA)
         { orig = "VCIA", name = "MIA", hashes = { 0x56479F41, 0x6E063C74, 0xB5FE44A2 } },
