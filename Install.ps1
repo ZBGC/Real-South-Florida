@@ -34,7 +34,7 @@ if (-not $target) {
     }
 }
 
-Write-Host "Installing Real South Florida v1.0.0 into: $target"
+Write-Host "Installing Real South Florida v1.0.1 into: $target"
 $scriptsDir = Join-Path $target 'scripts'
 $libDir = Join-Path $scriptsDir 'lib'
 New-Item -ItemType Directory -Force -Path $scriptsDir, $libDir | Out-Null

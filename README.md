@@ -15,7 +15,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 **Real South Florida** uses **VISE 0.9.5's native `vise.gameui.text_override` hook** instead:
 - **Zero `0xC0000005` crashes** — no raw memory scanning or pointer redirection.
 - **Full-length real names** — `Miami Beach`, `Hollywood Beach`, `Miami-Dade County`, `Collier County`, `Fort Lauderdale`, `Little Havana`, `Little Haiti`, `Key Biscayne`, `Coral Gables`, `Coconut Grove`, `Kaseya Center`, `E11EVEN`, `Club Space`, `Hard Rock Stadium`, and more.
-- **91 locations / 206 verified English label hashes** across 7 toggleable categories.
+- **106 locations / 226 verified English label hashes** across 7 toggleable categories.
 - **No game `.rpf` files modified** — cleanly reverts on unload.
 - **Hot-reloadable config** — edit `scripts\lib\real_south_florida_places.luau` in Notepad to customize any name or toggle any category on/off.
 
@@ -35,7 +35,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
 5. Launch GTA VI and check `vise.log` for:
    ```text
-   [RealSouthFlorida] v1.0.0 loaded: 206 text label(s) overridden (0 failed)
+   [RealSouthFlorida] v1.0.1 loaded: 226 text label(s) overridden (0 failed)
    ```
 
 ---

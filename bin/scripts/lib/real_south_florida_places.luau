@@ -128,6 +128,22 @@ Config.categories = {
         { orig = "Evergreen Mall", name = "Aventura Mall", hashes = { 0x4D30F9F9, 0x605888B4, 0x723DA8E6, 0x831550F4, 0xC43F9324 } },
         { orig = "Galaxy Mall", name = "Sawgrass Mills", hashes = { 0xB0785836 } },
         { orig = "Vice Museum", name = "The Bass", hashes = { 0x0F7E4AF1 } },
+        -- Miami International Airport (VCIA -> MIA)
+        { orig = "VCIA", name = "MIA", hashes = { 0x56479F41, 0x6E063C74, 0xB5FE44A2 } },
+        { orig = "Vice City Airport Central", name = "MIA Central", hashes = { 0x7617BA32, 0xC21698B4, 0xC32264BB } },
+        { orig = "Vice City Airport Terminal", name = "MIA Terminal", hashes = { 0x9576BF79 } },
+        { orig = "VCIA Central Terminal", name = "MIA Central Terminal", hashes = { 0x8F034F54 } },
+        { orig = "VCIA N. Terminal", name = "MIA N. Terminal", hashes = { 0x00A45B4D } },
+        { orig = "VCIA Concourse", name = "MIA Concourse", hashes = { 0x3D401255 } },
+        { orig = "VCIA Concourse E", name = "MIA Concourse E", hashes = { 0xCF6175BD } },
+        { orig = "VCIA Circular", name = "MIA Circular", hashes = { 0x469ABE40 } },
+        { orig = "VCIA Parking South", name = "MIA Parking South", hashes = { 0xB84BDD20 } },
+        { orig = "VCIA Gator Parking", name = "MIA Dolphin Garage", hashes = { 0x04F9535B, 0x4D8F5771 } },
+        { orig = "VCIA Manatee Parking", name = "MIA Flamingo Garage", hashes = { 0x9D0866DB } },
+        { orig = "VCIA Walkway", name = "MIA Walkway", hashes = { 0x5CEE97C5 } },
+        { orig = "VCIA Passenger Bridge", name = "MIA Passenger Bridge", hashes = { 0x5ED47321 } },
+        { orig = "VCIA North Central Gate", name = "MIA North Central Gate", hashes = { 0x5EC2CD93 } },
+        { orig = "VCIA Allied Air Hangar", name = "MIA Allied Air Hangar", hashes = { 0x19FFBEEA } },
     },
 }
 
