@@ -1,0 +1,151 @@
+# Real South Florida (VISE Edition)
+
+**Crash-free, full-length real Miami & South Florida place, neighborhood, county, key, and venue names for GTA VI (1.0.2.1).**
+
+Part of the **Real Miami Suite**:
+- **Real-South-Florida** *(this repo — crash-free map & HUD place names)*
+- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(3D exterior signage `.dgtex` overrides: Kaseya Center, E11EVEN, Club Space, Hard Rock, MIA, chains)*
+- [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(in-game phone rebrand: RydeMe → Uber, BuckMe → Cash App, WhatUp → WhatsApp, Snapmatic → Instagram, WAiNK → ChatGPT)*
+
+---
+
+## Why This Mod?
+Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redirect pointers when a real name is longer than the original (like `Vice Beach` → `Miami Beach` or `Kelly County` → `Collier County`), which can corrupt game string objects and cause `0xC0000005` crashes.
+
+**Real South Florida** uses **VISE 0.9.5's native `vise.gameui.text_override` hook** instead:
+- **Zero `0xC0000005` crashes** — no raw memory scanning or pointer redirection.
+- **Full-length real names** — `Miami Beach`, `Hollywood Beach`, `Miami-Dade County`, `Collier County`, `Fort Lauderdale`, `Little Havana`, `Little Haiti`, `Key Biscayne`, `Coral Gables`, `Coconut Grove`, `Kaseya Center`, `E11EVEN`, `Club Space`, `Hard Rock Stadium`, and more.
+- **91 locations / 206 verified English label hashes** across 7 toggleable categories.
+- **No game `.rpf` files modified** — cleanly reverts on unload.
+- **Hot-reloadable config** — edit `scripts\lib\real_south_florida_places.luau` in Notepad to customize any name or toggle any category on/off.
+
+---
+
+## Requirements
+- GTA VI build **1.0.2.1** (story mode / offline only)
+- **VISE 0.9.5 or newer** (`vise_core.dll` + `plugins\vise-luau.asi`) on **VODKA**, **larp**, or **VIctory**
+
+---
+
+## Installation
+1. Close the game.
+2. Extract the release `.zip` anywhere.
+3. Double-click **`Install.bat`** (auto-detects VODKA, or prompts for your runner folder).
+   - *Manual install:* copy `bin\scripts\real_south_florida.luau` and `bin\scripts\lib\real_south_florida_places.luau` into your VISE `scripts\` folder.
+4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
+5. Launch GTA VI and check `vise.log` for:
+   ```text
+   [RealSouthFlorida] v1.0.0 loaded: 206 text label(s) overridden (0 failed)
+   ```
+
+---
+
+## Customization
+Open `<runner>\scripts\lib\real_south_florida_places.luau` in any text editor:
+- Toggle whole categories under `Config.enabled` (`true` / `false`).
+- Rename any entry by changing its `name = "..."` value (up to 255 UTF-8 bytes).
+
+---
+
+## Included Locations (91 Places)
+| In-Game Name | Real South Florida Name | Category |
+|---|---|---|
+| Leonida | **Florida** | State, Waters & Parks |
+| Leonida Keys | **Florida Keys** | State, Waters & Parks |
+| Grassrivers | **Everglades** | State, Waters & Parks |
+| Gulf of Leonida | **Gulf of Mexico** | State, Waters & Parks |
+| Leonida Bay | **Florida Bay** | State, Waters & Parks |
+| Lake Leonida | **Lake Okeechobee** | State, Waters & Parks |
+| Leonida Straits | **Straits of Florida** | State, Waters & Parks |
+| Mount Kalaga National Park | **Ocala National Forest** | State, Waters & Parks |
+| Catalan Bay | **Biscayne Bay** | State, Waters & Parks |
+| Vice-Dale County | **Miami-Dade County** | Counties |
+| South Vice-Dale County | **South Miami-Dade County** | Counties |
+| East Vice-Dale County | **East Miami-Dade County** | Counties |
+| West Vice-Dale County | **West Miami-Dade County** | Counties |
+| Kelly County | **Collier County** | Counties |
+| North Kelly County | **North Collier County** | Counties |
+| South Kelly County | **South Collier County** | Counties |
+| East Kelly County | **East Collier County** | Counties |
+| West Kelly County | **West Collier County** | Counties |
+| Leonard County | **Broward County** | Counties |
+| North Leonard County | **North Broward County** | Counties |
+| South Leonard County | **South Broward County** | Counties |
+| Mariana County | **Monroe County** | Counties |
+| North Mariana County | **North Monroe County** | Counties |
+| Lummox County | **Marion County** | Counties |
+| East Lummox County | **East Marion County** | Counties |
+| Vice City | **Miami** | Miami (Vice City) & Neighborhoods |
+| Downtown | **Brickell** | Miami (Vice City) & Neighborhoods |
+| Tequesta | **Brickell** | Miami (Vice City) & Neighborhoods |
+| Tequesta Retreat | **Brickell Key** | Miami (Vice City) & Neighborhoods |
+| Bayside | **Edgewater** | Miami (Vice City) & Neighborhoods |
+| Shoreline | **Bayfront** | Miami (Vice City) & Neighborhoods |
+| Decor District | **Design District** | Miami (Vice City) & Neighborhoods |
+| Vice Decor District | **Miami Design District** | Miami (Vice City) & Neighborhoods |
+| Stockyard | **Wynwood** | Miami (Vice City) & Neighborhoods |
+| Crosstown | **Overtown** | Miami (Vice City) & Neighborhoods |
+| Rockridge | **Allapattah** | Miami (Vice City) & Neighborhoods |
+| Balsero | **Hialeah** | Miami (Vice City) & Neighborhoods |
+| Little Cuba | **Little Havana** | Miami (Vice City) & Neighborhoods |
+| La Perle | **Little Haiti** | Miami (Vice City) & Neighborhoods |
+| Peacock Bay | **Coconut Grove** | Miami (Vice City) & Neighborhoods |
+| Peacock Estates | **Coral Gables** | Miami (Vice City) & Neighborhoods |
+| Salton | **Doral** | Miami (Vice City) & Neighborhoods |
+| Southside | **Liberty City** | Miami (Vice City) & Neighborhoods |
+| Port Vice City | **PortMiami** | Miami (Vice City) & Neighborhoods |
+| Vice City Airport Village | **Miami Airport Village** | Miami (Vice City) & Neighborhoods |
+| Vice Beach | **Miami Beach** | Beaches & Bay Islands |
+| Ocean Beach | **South Beach** | Beaches & Bay Islands |
+| Washington Beach | **Mid-Beach** | Beaches & Bay Islands |
+| Vinewood Beach | **Hollywood Beach** | Beaches & Bay Islands |
+| Waning Sands | **Fort Lauderdale** | Beaches & Bay Islands |
+| Starfish Island | **Star Island** | Beaches & Bay Islands |
+| Rialto Islands | **Venetian Islands** | Beaches & Bay Islands |
+| Catalan Key | **Key Biscayne** | Beaches & Bay Islands |
+| Catalan Island | **Fisher Island** | Beaches & Bay Islands |
+| Gloriana Key | **Virginia Key** | Beaches & Bay Islands |
+| Leaf Links | **Indian Creek** | Beaches & Bay Islands |
+| Oldby Island | **Palm Island** | Beaches & Bay Islands |
+| Washington Island | **Sunset Islands** | Beaches & Bay Islands |
+| Salton Memorial Island | **Watson Island** | Beaches & Bay Islands |
+| Key Lento | **Key Largo** | Florida Keys & Outer Islands |
+| Southwind | **Key West** | Florida Keys & Outer Islands |
+| Maroon Key | **Marathon** | Florida Keys & Outer Islands |
+| Abismo Key | **Big Pine Key** | Florida Keys & Outer Islands |
+| Goose Key | **Boca Chica Key** | Florida Keys & Outer Islands |
+| Permit Keys | **Islamorada** | Florida Keys & Outer Islands |
+| Bobcat Key | **Duck Key** | Florida Keys & Outer Islands |
+| Mile Zero Air Station | **Naval Air Station Key West** | Florida Keys & Outer Islands |
+| Draper Island | **Marco Island** | Florida Keys & Outer Islands |
+| Sharktooth Island | **Peanut Island** | Florida Keys & Outer Islands |
+| Little Hardin Island | **Jupiter Island** | Florida Keys & Outer Islands |
+| Port Gellhorn | **Panama City** | Towns & Regional Areas |
+| Ambrosia | **Clewiston** | Towns & Regional Areas |
+| Hamlet | **Homestead** | Towns & Regional Areas |
+| Capri | **Naples** | Towns & Regional Areas |
+| Belville | **Ocala** | Towns & Regional Areas |
+| Emerald Springs | **Silver Springs** | Towns & Regional Areas |
+| Watson Bay | **Everglades City** | Towns & Regional Areas |
+| Peregrine Bay | **Turkey Point** | Towns & Regional Areas |
+| Wild Hog Point | **Chokoloskee** | Towns & Regional Areas |
+| Sahara Arena | **Kaseya Center** | Arenas, Stadiums, Malls & Nightlife |
+| NINE1NINE | **E11EVEN** | Arenas, Stadiums, Malls & Nightlife |
+| NINE1NINE Bar | **E11EVEN Bar** | Arenas, Stadiums, Malls & Nightlife |
+| The Vault | **Club Space** | Arenas, Stadiums, Malls & Nightlife |
+| Fleeca Field | **Hard Rock Stadium** | Arenas, Stadiums, Malls & Nightlife |
+| Fleeca Field Stadium | **Hard Rock Stadium** | Arenas, Stadiums, Malls & Nightlife |
+| V-Rock | **Hard Rock Cafe** | Arenas, Stadiums, Malls & Nightlife |
+| Merlin's Palace Casino | **Magic City Casino** | Arenas, Stadiums, Malls & Nightlife |
+| Vice City Oceanarium | **Miami Seaquarium** | Arenas, Stadiums, Malls & Nightlife |
+| Evergreen Mall | **Aventura Mall** | Arenas, Stadiums, Malls & Nightlife |
+| Galaxy Mall | **Sawgrass Mills** | Arenas, Stadiums, Malls & Nightlife |
+| Vice Museum | **The Bass** | Arenas, Stadiums, Malls & Nightlife |
+
+---
+
+## Uninstall
+Double-click **`Uninstall.bat`**, or delete `scripts\real_south_florida.luau` and `scripts\lib\real_south_florida_places.luau`.
+
+## License
+MIT ([LICENSE](LICENSE)). Contains no Rockstar Games / Take-Two assets.
