@@ -6,7 +6,7 @@
 
 Part of the **Real Miami Suite**:
 - **Real-South-Florida** *(this repo — crash-free map & HUD place names + custom Miami map blips)*
-- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(859 real highway signs, real police cars, Florida plates, Metrorail and 98 world signs)*
+- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(1,879 real highway signs, real police cars, Florida plates, Metrorail and 98 world signs)*
 - [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(100% in-game phone home screen: 18 real apps, in-app branding & Miami wallpapers)*
 - [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(crash-free real car makes, 46 models, 82 3D badges, ammo boxes & Miami sports jerseys)*
 - [Real-Florida-Overhaul](https://github.com/ZBGC/Real-Florida-Overhaul) *(All-in-One installer bundling all 4 mods)*
@@ -16,19 +16,20 @@ Part of the **Real Miami Suite**:
 
 ---
 
-## The Big W: a beach bar in Fort Lauderdale
+## The Big W (v1.1.0): a Fort Lauderdale waterfront bar
 
 ![The Big W](docs/big_w_banner.jpg)
 
-New in this version, and inspired by The Wharf in Fort Lauderdale: a timber deck with a blue tile bar, striped awning, umbrellas, a lawn with picnic tables, a food truck, a bartender and guests, patio music, and warm lights after dark. It has its own W pin on the map, on the Fort Lauderdale beachfront (Waning Sands).
+Inspired by **The Wharf Fort Lauderdale** — now massively upgraded in v1.7.0! Features a **~70% lush green Astroturf courtyard** framed by whitewashed coastal boardwalk planks and a **wooden boat-dock edge** (pilings, mooring cleats & draped rope), a blue-tiled bar with a **glowing backlit THE BIG W marquee**, **4 colorful food trucks & airstreams** (Birria Tacos, Wood-Fired Pizza w/ stovepipe, Silver/Navy Lobster Airstream, Mojo Donuts), **Wharf lawn games** (Cornhole boards with beanbags, 14-tier Giant Jenga, Ping-Pong), **solid collision** on umbrella poles/posts/planters/trucks, **10 living guests** (4 seated in the VIP lounge, picnic bench & barstool + 6 standing), **2 one-click Fort Lauderdale locations** (**Fort Lauderdale Beach** & **New River dock**), patio music, warm night lights, and its own W pin on the map.
 
+![From the waterfront dock](docs/big_w_day.png)
 ![The bar](docs/big_w_bar.png)
 ![After dark](docs/big_w_night.png)
 
 *These pictures are layout renders made from the mod's own positions and models, not in-game screenshots.*
 
 ### The menu
-Walk up to the bar or the food truck and press the key shown on screen. Everything gives back health.
+Walk up to the bar or the food truck row and press the key shown on screen. Everything gives back health.
 
 | | |
 |---|---|
@@ -40,24 +41,26 @@ Walk up to the bar or the food truck and press the key shown on screen. Everythi
 | Birria Tacos | three, with consome |
 | Lobster Roll | warm butter, brioche |
 | Wood-Fired Pizza | whole pie |
+| Mojo Donuts | warm glazed & guava |
 | Ice Water | sobers you up |
 
 After about two drinks the camera starts to sway, and it gets stronger with every drink. It wears off by itself. Orders are free; set `Config.charge_money = true` to pay menu prices.
 
 ### In the VISE menu, under The Big W
 - **Teleport to The Big W** and **Set GPS**
-- **Move The Big W Here**, **Rotate left**, **Rotate right**, **Back to the beach**. Your spot is remembered.
-- Switches for the bar itself, the bartender and guests, the food truck and the music, plus music volume
+- **Back to the beach** and **New River dock** (1-click switcher between Fort Lauderdale Beach & New River Waterfront)
+- **Move The Big W Here**, **Rotate left**, **Rotate right**. Your spot is remembered.
+- Switches for the bar itself, the bartender and guests, the food trucks and patio music, plus music volume
 - **Sober up now**, when you have had a few
 
-More settings, including lights, the tipsy effect, prices and the menu, are in `scripts\lib\big_w_config.luau`.
+More settings, including presets, lights, the tipsy effect, prices and the menu, are in `scripts\lib\big_w_config.luau`.
 
 ### Your own music
 Put `.wav` files in `scripts\big_w\music\` named `track01.wav`, `track02.wav` and so on, up to 40.
 
 ### Good to know
 - The bar is built when you come within about 120 m and removed when you leave.
-- The deck, bar and umbrellas are custom models without collision. Hidden game counters keep you from walking through the bar. You can walk through the umbrella poles.
+- Hidden stock colliders keep the bar, 4 food trucks, umbrella poles, light posts, dock pilings, planters and Giant Jenga solid.
 - If a prop or person is missing from your game version, the bar opens without it.
 
 ---
@@ -87,7 +90,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 3. Double-click **`Install.bat`** (auto-detects VODKA, or prompts for your runner folder).
    - *By hand:* copy the contents of `bin\` into your VISE folder, keeping the folder names.
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
-5. Launch GTA VI. `vise.log` shows a `[RealSouthFlorida] v1.6.0 loaded` line with 312 labels.
+5. Launch GTA VI. `vise.log` shows a `[RealSouthFlorida] v1.6.0 loaded` line with 312 labels and `[TheBigW] v1.1.0 ready`.
 
 ---
 

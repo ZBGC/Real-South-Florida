@@ -1,13 +1,13 @@
 --!nonstrict
--- The Big W v1.0.0 - a waterfront bar in Fort Lauderdale (Waning Sands) for GTA VI 1.0.2.1.
+-- The Big W v1.1.0 - a waterfront bar in Fort Lauderdale (Waning Sands) for GTA VI 1.0.2.1.
 -- Inspired by The Wharf Fort Lauderdale. Runs on VISE 0.9.5 or newer; needs no other plugin.
 -- License: MIT
 --
 -- Natives are called from vise.on_tick only. Menu buttons just leave a request for the next tick.
--- Everything the script makes (props, people, truck, blip, prompt, music, camera sway) is
+-- Everything the script makes (props, food trucks, people, blip, prompts, music, camera sway) is
 -- removed again when you leave, when the script reloads and when it unloads.
 
-local VERSION = "1.0.0"
+local VERSION = "1.1.0"
 local TAG = "[TheBigW] "
 
 local ok_cfg, Config = pcall(require, "big_w_config")
@@ -112,7 +112,11 @@ local function save_value(key, v)
     pcall(vise.storage.set, key, v)
 end
 
-local D = Config.default_place
+local PRESETS = Config.presets or {
+    beach = Config.default_place,
+    river = { name = "New River Waterfront", x = 124.0, y = 4378.0, z = 1.0, heading_deg = -78.0 },
+}
+local D = Config.default_place or PRESETS.beach
 local place = {
     x = load_value("x", D.x),
     y = load_value("y", D.y),
@@ -126,6 +130,15 @@ local opt = {
     music = load_value("music", Config.music ~= false),
     volume = load_value("volume", Config.music_volume or 0.55),
 }
+
+local function spot_label()
+    for _, p in pairs(PRESETS) do
+        if math.abs(place.x - p.x) < 2.0 and math.abs(place.y - p.y) < 2.0 then
+            return p.name or "Fort Lauderdale"
+        end
+    end
+    return string.format("Custom (%.0f, %.0f)", place.x, place.y)
+end
 
 local function to_world(lx, ly)
     local c, s = cos(place.h), sin(place.h)
@@ -165,6 +178,7 @@ end
 -- VISE::_CREATE_OBJECT only queues an object, so each one is looked for on the next ticks.
 
 local owned = {}      -- handle -> true
+local truck_objs = {} -- handle -> true (subset of owned for custom food trucks + their colliders)
 local waiting = {}    -- placed in the queue, not found yet
 local queue = {}      -- still to place
 
@@ -183,6 +197,7 @@ end
 
 local function delete_object(h)
     owned[h] = nil
+    truck_objs[h] = nil
     if exists(h) then
         N("OBJECT::DELETE_OBJECT", "buf->", buffer.fromstring(h))
     end
@@ -199,7 +214,7 @@ local function find_object(w)
     return nil
 end
 
--- item: model, x, y, z, heading (radians), ghost, carried, done(handle)
+-- item: model, x, y, z, heading (radians), ghost, carried, truck_obj, done(handle)
 local function place_object(item)
     if N("VISE::_CREATE_OBJECT", "u64,v3,b->i32", model_key(item.model), item.x, item.y, item.z, false) ~= 1 then
         return false
@@ -211,6 +226,9 @@ end
 
 local function settle_object(w, h)
     owned[h] = true
+    if w.truck_obj then
+        truck_objs[h] = true
+    end
     if w.cancelled then
         delete_object(h)
         return
@@ -326,6 +344,10 @@ local function want_model(name)
     return models[name] ~= "missing"
 end
 
+local function has_custom_trucks()
+    return Config.custom_models ~= false and models["bigw_truck_tacos"] == "ready"
+end
+
 -- The model an item uses: its own, or a stock stand-in for one of The Big W's own models.
 local function start_models()
     models = {}
@@ -358,22 +380,33 @@ local function models_done()
     return all
 end
 
+local function enqueue_item(item, own_bar)
+    if not (item.use and models[item.use] == "ready") then
+        return
+    end
+    if item.need_own and not own_bar then
+        return
+    end
+    local x, y = to_world(item.x, item.y)
+    local on_deck = math.abs(item.x) < 11.1 and item.y > -4.5 and item.y < 11.25
+    local base = floor_z
+    if item.model ~= "bigw_deck" then
+        base = on_deck and floor_z + DECK_TOP or ground_at(x, y)
+    end
+    local is_ghost = item.kind == "ghost" and (own_bar or not item.fb)
+    queue[#queue + 1] = {
+        model = item.use, x = x, y = y, z = base + item.z, heading = place.h + math.rad(item.h),
+        build = true, ghost = is_ghost, truck_obj = item.grp == "truck",
+    }
+end
+
 local function start_props()
     queue = {}
     built = 0
     local own_bar = models["bigw_bar"] == "ready"
     for _, item in ipairs(Layout.items) do
-        if item.use and models[item.use] == "ready" then
-            local x, y = to_world(item.x, item.y)
-            local on_deck = math.abs(item.x) < 11.05 and item.y > -4.4 and item.y < 10.8
-            local base = floor_z
-            if item.model ~= "bigw_deck" then
-                base = on_deck and floor_z + DECK_TOP or ground_at(x, y)
-            end
-            queue[#queue + 1] = {
-                model = item.use, x = x, y = y, z = base + item.z, heading = place.h + math.rad(item.h), build = true,
-                ghost = item.kind == "ghost" and own_bar,    -- without the bar model its plain counters show
-            }
+        if item.grp ~= "truck" or opt.truck then
+            enqueue_item(item, own_bar)
         end
     end
 end
@@ -455,7 +488,7 @@ end
 
 -- ------------------------------------------------------------------ people
 
-local people = {}                -- { ped, dict, clips, at, wait, glass }
+local people = {}                -- { ped, dict, clips, at, wait, glass, seated }
 
 local function take_glass(p)
     if p.glass then
@@ -477,7 +510,7 @@ local function hire(list, i, spec, tag)
     local x, y = to_world(spec.x, spec.y)
     local mine = crew
     crew:spawn_async({
-        model = name, x = x, y = y, z = floor_z, heading = place.h + math.rad(spec.h),
+        model = name, x = x, y = y, z = floor_z + DECK_TOP, heading = place.h + math.rad(spec.h),
         snap_ground = false, search_radius = 1.5, timeout_ms = 8000, tag = tag,
         block_non_temp_events = spec.staff == true, invincible = false,
     }, function(ped)
@@ -485,7 +518,10 @@ local function hire(list, i, spec, tag)
             return
         end
         if ped then
-            local p = { ped = ped, dict = spec.dict, clips = spec.clips, at = 0, wait = 0.3 + #people * 0.35 }
+            if spec.seated then
+                N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", ped, true)
+            end
+            local p = { ped = ped, dict = spec.dict, clips = spec.clips, at = 0, wait = 0.25 + #people * 0.25, seated = spec.seated == true }
             people[#people + 1] = p
             if spec.glass and models[spec.glass] == "ready" then
                 hand_glass(ped, spec.glass, x, y, floor_z + 2.2, function(h)
@@ -520,7 +556,7 @@ local function open_people()
             turn[#turn + 1] = set[(i + k - 1) % #set + 1]
         end
         local act = Layout.guest_acts[g.act]
-        hire(turn, 1, { x = g.x, y = g.y, h = g.h, dict = act.dict, clips = act.clips, glass = g.glass }, "guest " .. i)
+        hire(turn, 1, { x = g.x, y = g.y, h = g.h, dict = act.dict, clips = act.clips, glass = g.glass, seated = g.seated }, "guest " .. i)
     end
 end
 
@@ -553,6 +589,10 @@ local function tick_people(dt)
                 take_glass(p)
                 table.remove(people, i)
             elseif N("PED::IS_PED_FLEEING", "h->b", p.ped) == true or N("PED::IS_PED_IN_COMBAT", "h,h->b", p.ped, me.ped) == true then
+                if p.seated then
+                    N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", p.ped, false)
+                    p.seated = false
+                end
                 p.scared = true          -- leave them to the game from here on
                 take_glass(p)
             elseif not p.scared and dict_ready(p.dict) then
@@ -567,20 +607,7 @@ local function tick_people(dt)
     end
 end
 
--- ------------------------------------------------------------------ food truck
-
-local function open_truck()
-    if not opt.truck or truck or truck_wait then
-        return
-    end
-    local t = Layout.truck
-    if not ask_model(t.model) then
-        log_once("truck", "food truck model not in this game version")
-        return
-    end
-    local x, y = to_world(t.x, t.y)
-    truck_wait = { x = x, y = y, z = ground_at(x, y) + 0.4, h = place.h + math.rad(t.h), s = 0.0, model = t.model }
-end
+-- ------------------------------------------------------------------ food trucks (4 custom trailers OR fallback taco van)
 
 local function close_truck()
     if truck and exists(truck) and truck ~= player_vehicle() then
@@ -590,6 +617,52 @@ local function close_truck()
     if truck_wait then
         truck_wait.cancelled = true
     end
+    -- Remove any spawned custom food trucks + their solid colliders
+    local list = {}
+    for h in pairs(truck_objs) do
+        list[#list + 1] = h
+    end
+    for _, h in ipairs(list) do
+        delete_object(h)
+    end
+    for _, w in ipairs(waiting) do
+        if w.truck_obj then
+            w.cancelled = true
+        end
+    end
+    for i = #queue, 1, -1 do
+        if queue[i].truck_obj then
+            table.remove(queue, i)
+        end
+    end
+end
+
+local function open_truck()
+    if not opt.truck then
+        return
+    end
+    if has_custom_trucks() then
+        if next(truck_objs) ~= nil then
+            return
+        end
+        local own_bar = models["bigw_bar"] == "ready"
+        for _, item in ipairs(Layout.items) do
+            if item.grp == "truck" then
+                enqueue_item(item, own_bar)
+            end
+        end
+        return
+    end
+    if truck or truck_wait then
+        return
+    end
+    local t = Layout.truck
+    if not ask_model(t.model) then
+        log_once("truck", "food truck model not in this game version")
+        return
+    end
+    local x, y = to_world(t.x, t.y)
+    truck_wait = { x = x, y = y, z = ground_at(x, y) + 0.4, h = place.h + math.rad(t.h), s = 0.0, model = t.model }
 end
 
 local function tick_truck(dt)
@@ -700,9 +773,33 @@ local function sound(file, volume)
     end
 end
 
--- ------------------------------------------------------------------ lights
+-- ------------------------------------------------------------------ lights (string lights + backlit marquee + food trucks)
 
-local LIGHTS = { { 0, -1.6, 2.45, 7, 3.0 }, { -3.2, 0.9, 2.4, 6, 2.4 }, { 3.2, 0.9, 2.4, 6, 2.4 }, { -7.5, 6.0, 3.2, 9, 2.2 }, { -2.0, 6.4, 3.2, 9, 2.2 }, { 4.6, 7.2, 3.2, 9, 2.2 }, { 8.8, 7.0, 3.2, 8, 2.0 }, { -3.9, 13.2, 2.2, 6, 2.0 } }
+-- { x, y, z, range, intensity, r, g, b }
+local LIGHTS = {
+    -- Under bar canopy & counter
+    {  0.0, -1.6, 2.45, 7, 3.0, 255, 186, 112 },
+    { -3.2,  0.9, 2.40, 6, 2.4, 255, 186, 112 },
+    {  3.2,  0.9, 2.40, 6, 2.4, 255, 186, 112 },
+    -- Dedicated glowing backlit THE BIG W rooftop marquee lights!
+    { -2.1,  1.72, 3.25, 5, 4.0, 255, 228, 170 },
+    {  0.0,  1.72, 3.25, 5, 4.4, 255, 228, 170 },
+    {  2.1,  1.72, 3.25, 5, 4.0, 255, 228, 170 },
+    -- Patio string-light warm pools across the Astroturf courtyard & lawn games
+    { -7.2,  5.8, 3.2, 9, 2.3, 255, 186, 112 },
+    { -2.0,  6.4, 3.2, 9, 2.3, 255, 186, 112 },
+    {  3.6,  6.5, 3.2, 9, 2.3, 255, 186, 112 },
+    {  8.4,  6.5, 3.2, 8, 2.2, 255, 186, 112 },
+    -- Entrance monument sign warm uplights
+    { -5.2, 12.65, 0.85, 5, 3.0, 255, 214, 148 },
+    { -2.6, 12.65, 0.85, 5, 3.0, 255, 214, 148 },
+}
+local TRUCK_LIGHTS = {
+    { -11.7, -2.4, 2.0, 5, 2.4, 255, 200, 125 },
+    { -11.7,  1.8, 2.0, 5, 2.4, 255, 200, 125 },
+    { -11.7,  5.8, 2.0, 5, 2.4, 255, 200, 125 },
+    { -11.7,  9.8, 2.0, 5, 2.4, 255, 200, 125 },
+}
 local dark, dark_wait = false, 0.0
 
 local function tick_lights(dt)
@@ -712,12 +809,18 @@ local function tick_lights(dt)
         local h = N("CLOCK::GET_CLOCK_HOURS", "->i32")
         dark = type(h) == "number" and (h >= 19 or h < 6)
     end
-    if not dark or Config.night_lights == false or me.dist > 90 then
+    if not dark or Config.night_lights == false or me.dist > 95 then
         return
     end
     for _, l in ipairs(LIGHTS) do
         local x, y = to_world(l[1], l[2])
-        N("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->", x, y, floor_z + l[3], 255, 186, 112, l[4] + 0.0, l[5])
+        N("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->", x, y, floor_z + l[3], l[6], l[7], l[8], l[4] + 0.0, l[5])
+    end
+    if opt.truck then
+        for _, l in ipairs(TRUCK_LIGHTS) do
+            local x, y = to_world(l[1], l[2])
+            N("GRAPHICS::DRAW_LIGHT_WITH_RANGE", "v3,i32,i32,i32,f32,f32->", x, y, floor_z + l[3], l[6], l[7], l[8], l[4] + 0.0, l[5])
+        end
     end
 end
 
@@ -956,7 +1059,8 @@ local function open_prompts()
     end
     local spots = { { 0.0, 1.0, 1.25, "Order at The Big W" } }
     if opt.truck then
-        spots[2] = { Layout.truck.x + 2.4, Layout.truck.y, 1.4, "Order from the food truck" }
+        local tp = Layout.truck_prompt or { x = Layout.truck.x + 2.4, y = Layout.truck.y, z = 1.4 }
+        spots[2] = { tp.x, tp.y, tp.z, "Order from the food trucks" }
     end
     for _, s in ipairs(spots) do
         local x, y = to_world(s[1], s[2])
@@ -1093,6 +1197,9 @@ local function tick_bar(dt)
             vise.log(string.format("%sopen: %d props at (%.1f, %.1f, %.1f)", TAG, built, place.x, place.y, floor_z))
         end
     elseif state == "open" then
+        if #queue > 0 then
+            tick_props()
+        end
         tick_people(dt)
         tick_music(dt)
         tick_lights(dt)
@@ -1185,6 +1292,16 @@ local function moved()
     close_bar()
 end
 
+local function use_preset(key)
+    local p = PRESETS[key]
+    if not p then
+        return
+    end
+    place.x, place.y, place.z, place.h = p.x, p.y, p.z, math.rad(p.heading_deg)
+    moved()
+    notify("The Big W", "Moved to " .. (p.name or key) .. ". Press Teleport to visit.", 5)
+end
+
 local function move_here()
     if not me.ped then
         return
@@ -1233,9 +1350,8 @@ local function handle_requests()
     if a.turn then
         turn(a.turn)
     end
-    if a.reset then
-        place.x, place.y, place.z, place.h = D.x, D.y, D.z, math.rad(D.heading_deg)
-        moved()
+    if a.preset then
+        use_preset(a.preset)
     end
     if a.sober then
         sober_up()
@@ -1283,6 +1399,7 @@ local STATUS = { away = "Closed (opens when you come near)", ground = "Setting u
 vise.ui.on_menu(function()
     vise.ui.window("The Big W", function()
         vise.ui.text("Waterfront bar, Fort Lauderdale - v" .. VERSION)
+        vise.ui.text("Spot: " .. spot_label())
         vise.ui.text("Status: " .. (opt.open and STATUS[state] or "Switched off"))
         if me.dist < 1e8 then
             vise.ui.text(string.format("Distance: %.0f m", me.dist))
@@ -1295,9 +1412,17 @@ vise.ui.on_menu(function()
             asked.gps = true
         end
         vise.ui.separator()
+        if vise.ui.button("Back to the beach") then
+            asked.preset = "beach"
+        end
+        vise.ui.same_line()
+        if vise.ui.button("New River dock") then
+            asked.preset = "river"
+        end
         if vise.ui.button("Move The Big W Here") then
             asked.move = true
         end
+        vise.ui.same_line()
         if vise.ui.button("Rotate left") then
             asked.turn = 15
         end
@@ -1305,12 +1430,8 @@ vise.ui.on_menu(function()
         if vise.ui.button("Rotate right") then
             asked.turn = -15
         end
-        vise.ui.same_line()
-        if vise.ui.button("Back to the beach") then
-            asked.reset = true
-        end
         vise.ui.separator()
-        for _, c in ipairs({ { "Open for business", "open" }, { "Bartender and guests", "guests" }, { "Food truck", "truck" }, { "Patio music", "music" } }) do
+        for _, c in ipairs({ { "Open for business", "open" }, { "Bartender and guests", "guests" }, { "Food trucks", "truck" }, { "Patio music", "music" } }) do
             local v, changed = vise.ui.checkbox(c[1], opt[c[2]])
             if changed then
                 asked[c[2]] = v
@@ -1391,4 +1512,4 @@ vise.on_unload(function()
     end
 end)
 
-vise.log(string.format("%sv%s ready: The Big W at (%.1f, %.1f)", TAG, VERSION, place.x, place.y))
+vise.log(string.format("%sv%s ready: The Big W at %s (%.1f, %.1f)", TAG, VERSION, spot_label(), place.x, place.y))

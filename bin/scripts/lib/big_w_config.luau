@@ -1,18 +1,31 @@
 --!nonstrict
--- The Big W - settings. Edit, save, and the bar rebuilds itself while the game runs.
+-- The Big W v1.1.0 - settings. Edit, save, and the bar rebuilds itself while the game runs.
 
 local Config = {}
 
--- Where the bar stands until you use "Move The Big W Here": the beachfront by the
--- Fort Lauderdale hotels (Waning Sands). heading_deg turns the guest side to the ocean.
-Config.default_place = { x = 625.0, y = 4050.0, z = 4.2, heading_deg = -72.3 }
+-- Built-in Fort Lauderdale waterfront locations (switchable anytime in the VISE menu):
+--   beach: Fort Lauderdale beachfront hotels (Waning Sands), facing the Atlantic Ocean.
+--   river: Fort Lauderdale New River / Intracoastal waterfront, facing straight onto the water.
+Config.presets = {
+    beach = {
+        name = "Fort Lauderdale Beach",
+        x = 625.0, y = 4050.0, z = 4.2, heading_deg = -72.3,
+    },
+    river = {
+        name = "New River Waterfront",
+        x = 124.0, y = 4378.0, z = 1.0, heading_deg = -78.0,
+    },
+}
+
+-- Where the bar stands by default until you switch presets or use "Move The Big W Here".
+Config.default_place = Config.presets.beach
 
 Config.build_distance = 120.0    -- metres: the bar is built when you come this close...
 Config.remove_distance = 160.0   -- ...and removed when you are this far away
-Config.custom_models = true      -- The Big W's own deck, bar, awning, umbrellas and sign (mods\stream\addon)
-Config.guests = true             -- bartender and guests
-Config.food_truck = true         -- parked food truck beside the deck
-Config.night_lights = true       -- warm light under the awning and string lights after dark
+Config.custom_models = true      -- The Big W's own turf deck, dock pilings, bar, umbrellas, food trucks & lawn games
+Config.guests = true             -- bartender and guests (standing + seated in the VIP lounge, picnic tables & bar)
+Config.food_truck = true         -- row of 4 Wharf food trucks/airstreams beside the deck
+Config.night_lights = true       -- backlit THE BIG W marquee, string lights & food-truck window glow after dark
 
 -- Music: put your own .wav files in scripts\big_w\music\ named track01.wav, track02.wav, ...
 -- (up to track40.wav). They play in order, then start again. Without any, a small built-in loop plays.
@@ -33,6 +46,7 @@ Config.menu = {
     { name = "Birria Tacos", note = "three, with consome", price = 16, heal = 80, alcohol = 0.0, kind = "food" },
     { name = "Lobster Roll", note = "warm butter, brioche", price = 28, heal = 100, alcohol = 0.0, kind = "food" },
     { name = "Wood-Fired Pizza", note = "whole pie", price = 22, heal = 100, alcohol = 0.0, kind = "food" },
+    { name = "Mojo Donuts", note = "warm glazed & guava", price = 10, heal = 50, alcohol = 0.0, kind = "food" },
     { name = "Ice Water", note = "sobers you up", price = 0, heal = 5, alcohol = -2.0, kind = "drink", prop = "prop_am_drink_cocktail_03a", fallback = "prop_am_drink_cocktail_03c" },
 }
 
