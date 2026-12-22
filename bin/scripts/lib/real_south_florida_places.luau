@@ -1,4 +1,4 @@
--- Real South Florida v1.1.0 - Place, Venue, Street & Highway Configuration
+-- Real South Florida v1.2.0 - Place, Park, Landmark, Street & Highway Configuration
 -- Edit any replacement name below or toggle any category on/off.
 -- Save this file while the game runs (or restart) to apply changes.
 -- Uses VISE native text_override (up to 255 bytes UTF-8 per label, zero crashes).
@@ -13,7 +13,8 @@ Config.enabled = {
     keys_and_outer_islands = true,
     towns = true,
     venues_and_nightlife = true,
-    streets_and_highways = true,  -- 28 iconic Miami streets, causeways & highways (254 total slots)
+    parks_and_landmarks = true,   -- 20 iconic Miami parks, stadiums, museums, hospitals & raceways (48 hashes)
+    streets_and_highways = true,  -- 28 iconic Miami streets, causeways & highways (302 total slots)
     extra_streets = false,        -- Opt-in: 10 additional secondary streets & Keys bridges
 }
 
@@ -146,6 +147,29 @@ Config.categories = {
         { orig = "VCIA Passenger Bridge", name = "MIA Passenger Bridge", hashes = { 0x5ED47321 } },
         { orig = "VCIA North Central Gate", name = "MIA North Central Gate", hashes = { 0x5EC2CD93 } },
         { orig = "VCIA Allied Air Hangar", name = "MIA Allied Air Hangar", hashes = { 0x19FFBEEA } },
+    },
+    -- Iconic Miami Parks, Museums, Hospitals, Raceways & Pro Teams (20 entries / 48 verified hashes)
+    parks_and_landmarks = {
+        { orig = "Shoreline Park", name = "Bayfront Park", hashes = { 0x0E99217B, 0x125E7659 } },
+        { orig = "Shoreline Park Amphitheater", name = "FPL Solar Amphitheater", hashes = { 0x6CB445EE } },
+        { orig = "Shoreline Market", name = "Bayside Marketplace", hashes = { 0x3A83E5C7, 0xB8C2DEB3, 0xC03FD8A4, 0xC4FBB9C1, 0xD90A4A51 } },
+        { orig = "First Pointe", name = "South Pointe Park", hashes = { 0x40A51DA5 } },
+        { orig = "1010 Murals", name = "Wynwood Walls", hashes = { 0x5C439D25, 0x86A05E17 } },
+        { orig = "Courtland Park Stadium", name = "loanDepot park", hashes = { 0x0AA07F43 } },
+        { orig = "Manatees Stadium", name = "Hard Rock Stadium", hashes = { 0x68AD1F5D, 0xE5DC6721 } },
+        { orig = "Boone Speedway", name = "Homestead-Miami Speedway", hashes = { 0x780A6EB1, 0x951AA763, 0xABB78C4E, 0xD035F0EC } },
+        { orig = "Ambrosia Raceway Park", name = "Sebring International Raceway", hashes = { 0x3DF2CEE0, 0x60881609, 0x648DDD9A } },
+        { orig = "Ambrosia Raceway", name = "Sebring Raceway", hashes = { 0xCEB6FBB0 } },
+        { orig = "Future Leonida Art Museum", name = "Perez Art Museum Miami", hashes = { 0x476B3EA6, 0x6607BCCE, 0x68753752 } },
+        { orig = "Vice City Arts Center", name = "Adrienne Arsht Center", hashes = { 0x1EA7F2C0, 0x59090277, 0xA4AAF761 } },
+        { orig = "Vice Civic Center", name = "Government Center", hashes = { 0x03353BDB, 0x84A80D87, 0x92F373E9, 0x94617BAB, 0xAFFDC9D0, 0xCCC42320, 0xD10F48F7 } },
+        { orig = "Wildland Zoo", name = "Zoo Miami", hashes = { 0x54C91A51, 0x5D45DEA0, 0xB37996BD, 0xDB78A60C } },
+        { orig = "Vice City Hospital", name = "Jackson Memorial Hospital", hashes = { 0xBCDA90EC } },
+        { orig = "Abismo Key State Park", name = "Bahia Honda State Park", hashes = { 0x8122C3B6 } },
+        { orig = "Ocean Beach Marina", name = "Miami Beach Marina", hashes = { 0x61A1FE62 } },
+        { orig = "Vice City Narcos", name = "Miami Heat", hashes = { 0x1AE66970, 0xA330D640 } },
+        { orig = "Vice City Manatees", name = "Miami Dolphins", hashes = { 0x3D4092F7, 0xDC1C47FA } },
+        { orig = "Vice City Flamingos", name = "Miami Marlins", hashes = { 0x9C8B4F48, 0xBB5986A1 } },
     },
     -- Iconic Miami Streets, Causeways & Highways (28 verified global HUD labels)
     streets_and_highways = {

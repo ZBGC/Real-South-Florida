@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0
+- Added **20 Iconic Miami POIs, Parks, Museums, Hospitals, Raceways & Pro Teams** (`parks_and_landmarks = true` — now **154 locations & roads / 302 verified crash-free hashes**):
+  - **Parks & Waterfront:** `Shoreline Park → Bayfront Park`, `Shoreline Park Amphitheater → FPL Solar Amphitheater`, `Shoreline Market → Bayside Marketplace`, `First Pointe → South Pointe Park`, `1010 Murals → Wynwood Walls`, `Abismo Key State Park → Bahia Honda State Park`, `Ocean Beach Marina → Miami Beach Marina`
+  - **Stadiums, Raceways & Teams:** `Courtland Park Stadium → loanDepot park`, `Manatees Stadium → Hard Rock Stadium`, `Boone Speedway → Homestead-Miami Speedway`, `Ambrosia Raceway Park → Sebring International Raceway`, `Vice City Narcos → Miami Heat`, `Vice City Manatees → Miami Dolphins`, `Vice City Flamingos → Miami Marlins`
+  - **Culture, Civic & Hospitals:** `Future Leonida Art Museum → Perez Art Museum Miami`, `Vice City Arts Center → Adrienne Arsht Center`, `Vice Civic Center → Government Center`, `Wildland Zoo → Zoo Miami`, `Vice City Hospital → Jackson Memorial Hospital`
+
 ## v1.1.0
 - Added **28 Iconic Real Miami Streets, Causeways & Highways** (`streets_and_highways = true` — now **134 locations & roads / 254 verified hashes**, safely fitting alongside the entire Real Miami Suite under VISE's 512 global slot cap!):
   - **Highways & Expressways:** `I-95`, `I-395`, `I-195`, `Florida's Turnpike`, `Overseas Hwy (US-1)`, `Palmetto Expy (SR 826)`, `Dolphin Expy (SR 836)`, `Julia Tuttle Fwy (I-195)`, `South Dixie Hwy (US-1)`, `Airport Expy (SR 112)`

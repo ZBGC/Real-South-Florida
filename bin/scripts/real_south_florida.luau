@@ -3,7 +3,7 @@
 -- Crash-free full-length South Florida / Miami place & venue names for GTA VI (1.0.2.1) via VISE 0.9.5+.
 -- License: MIT
 
-local VERSION = "1.1.0"
+local VERSION = "1.2.0"
 local TAG = "[RealSouthFlorida] "
 
 local ok_cfg, Config = pcall(require, "real_south_florida_places")

@@ -34,7 +34,7 @@ if (-not $target) {
     }
 }
 
-Write-Host "Installing Real South Florida v1.1.0 into: $target"
+Write-Host "Installing Real South Florida v1.2.0 into: $target"
 $scriptsDir = Join-Path $target 'scripts'
 $libDir = Join-Path $scriptsDir 'lib'
 New-Item -ItemType Directory -Force -Path $scriptsDir, $libDir | Out-Null
@@ -49,4 +49,4 @@ if (Test-Path -LiteralPath $oldMod) {
     Write-Host 'Disable or remove it (or set enabled=0 in RealPlaces_BySFXenzo.ini) so it does not conflict.' -ForegroundColor Yellow
 }
 
-Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.1.0 loaded".' -ForegroundColor Green
+Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.2.0 loaded".' -ForegroundColor Green

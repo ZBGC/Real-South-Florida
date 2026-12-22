@@ -18,7 +18,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 **Real South Florida** uses **VISE 0.9.5's native `vise.gameui.text_override` hook** instead:
 - **Zero `0xC0000005` crashes** — no raw memory scanning or pointer redirection.
 - **Full-length real names** — `Miami Beach`, `Hollywood Beach`, `Miami-Dade County`, `Collier County`, `Fort Lauderdale`, `Little Havana`, `Little Haiti`, `Key Biscayne`, `Coral Gables`, `Coconut Grove`, `Kaseya Center`, `E11EVEN`, `Club Space`, `Hard Rock Stadium`, and more.
-- **134 locations, streets & highways / 254 verified English label hashes** across 8 active categories (+ 10 opt-in extra streets).
+- **154 locations, parks, landmarks, streets & highways / 302 verified English label hashes** across 9 active categories (+ 10 opt-in extra streets).
 - **No game `.rpf` files modified** — cleanly reverts on unload.
 - **Hot-reloadable config** — edit `scripts\lib\real_south_florida_places.luau` in Notepad to customize any name or toggle any category on/off.
 
@@ -38,7 +38,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
 5. Launch GTA VI and check `vise.log` for:
    ```text
-   [RealSouthFlorida] v1.1.0 loaded: 254 text label(s) overridden (0 failed)
+   [RealSouthFlorida] v1.2.0 loaded: 302 text label(s) overridden (0 failed)
    ```
 
 ---
@@ -155,6 +155,13 @@ Open `<runner>\scripts\lib\real_south_florida_places.luau` in any text editor:
 | Keylime Causeway / Port VC / Tequesta / Evergreen Bridge | **Seven Mile Bridge / PortMiami / Brickell Ave / Sawgrass Mills Bridges** | Causeways & Bridges |
 | Ocean Beach / Ocean Sound / Washburn | **Ocean Drive / Collins Ave / Washington Ave** | Miami Streets |
 | Catalan Blvd / Del Rio Blvd / SW 8th St | **Biscayne Blvd / Brickell Ave / Calle Ocho (SW 8th St)** | Miami Streets |
+| Shoreline Park / Amphitheater / Market | **Bayfront Park / FPL Solar Amphitheater / Bayside Marketplace** | Parks & Landmarks |
+| First Pointe / 1010 Murals / Wildland Zoo | **South Pointe Park / Wynwood Walls / Zoo Miami** | Parks & Landmarks |
+| Courtland Park Stadium / Manatees Stadium | **loanDepot park / Hard Rock Stadium** | Stadiums & Raceways |
+| Boone Speedway / Ambrosia Raceway Park | **Homestead-Miami Speedway / Sebring International Raceway** | Stadiums & Raceways |
+| Future Leonida Art Museum / Vice City Arts Center / Civic Center | **Perez Art Museum Miami / Adrienne Arsht Center / Government Center** | Culture & Civic |
+| Vice City Hospital / Abismo Key State Park / Ocean Beach Marina | **Jackson Memorial Hospital / Bahia Honda State Park / Miami Beach Marina** | Hospitals & Parks |
+| Vice City Narcos / Manatees / Flamingos | **Miami Heat / Miami Dolphins / Miami Marlins** | Miami Pro Teams |
 | North & South Vice Ave / Coral Ave / Seaview Blvd | **North & South Miami Ave / Coral Way (Miracle Mile) / Las Olas Blvd** | Miami Streets |
 
 ---
