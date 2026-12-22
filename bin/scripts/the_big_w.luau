@@ -1,5 +1,5 @@
 --!nonstrict
--- The Big W v1.1.0 - a waterfront bar in Fort Lauderdale (Waning Sands) for GTA VI 1.0.2.1.
+-- The Big W v1.1.1 - a waterfront bar in Fort Lauderdale (Waning Sands) for GTA VI 1.0.2.1.
 -- Inspired by The Wharf Fort Lauderdale. Runs on VISE 0.9.5 or newer; needs no other plugin.
 -- License: MIT
 --
@@ -7,7 +7,7 @@
 -- Everything the script makes (props, food trucks, people, blip, prompts, music, camera sway) is
 -- removed again when you leave, when the script reloads and when it unloads.
 
-local VERSION = "1.1.0"
+local VERSION = "1.1.1"
 local TAG = "[TheBigW] "
 
 local ok_cfg, Config = pcall(require, "big_w_config")
@@ -31,6 +31,7 @@ local WALLET = 0x96F2DE61
 local HAND_BONE = 28422
 local NO_KEY = "0x0000000000000000"
 local MAX_IN_FLIGHT = 4
+local DELETE_PER_TICK = 8
 local FIND_TICKS = 180
 local SAVE_KEYS = { "x", "y", "z", "h" }
 
@@ -181,6 +182,7 @@ local owned = {}      -- handle -> true
 local truck_objs = {} -- handle -> true (subset of owned for custom food trucks + their colliders)
 local waiting = {}    -- placed in the queue, not found yet
 local queue = {}      -- still to place
+local closing = {}    -- handles waiting to be deleted a few per tick so leaving never hitches/crashes
 
 local function ask_model(name)
     local key = model_key(name)
@@ -195,10 +197,13 @@ local function model_ready(name)
     return N("STREAMING::HAS_MODEL_LOADED", "u64->b", model_key(name)) == true
 end
 
-local function delete_object(h)
+local function delete_object(h, detach)
     owned[h] = nil
     truck_objs[h] = nil
     if exists(h) then
+        if detach then
+            N("ENTITY::DETACH_ENTITY", "h,b,b->", h, false, false)
+        end
         N("OBJECT::DELETE_OBJECT", "buf->", buffer.fromstring(h))
     end
 end
@@ -284,7 +289,7 @@ end
 
 -- ------------------------------------------------------------------ building the bar
 
-local state = "away"             -- away, ground, models, props, open
+local state = "away"             -- away, ground, models, props, open, closing
 local state_s = 0.0
 local floor_z = place.z
 local models = {}
@@ -293,7 +298,8 @@ local crew = nil
 local truck = nil
 local truck_wait = nil
 local prompts = {}
-local serving = nil              -- the order being served
+local serving = nil              -- the order animation currently playing
+local hand_drink = nil           -- { item, model, glass, sips } held while walking around!
 
 local function set_state(s)
     state = s
@@ -492,7 +498,7 @@ local people = {}                -- { ped, dict, clips, at, wait, glass, seated 
 
 local function take_glass(p)
     if p.glass then
-        delete_object(p.glass)
+        delete_object(p.glass, true)
         p.glass = nil
     end
 end
@@ -905,9 +911,18 @@ local function pay(price)
     return type(left) == "number" and left >= 0
 end
 
+local function drop_hand_drink()
+    if hand_drink then
+        if hand_drink.glass then
+            delete_object(hand_drink.glass, true)
+        end
+        hand_drink = nil
+    end
+end
+
 local function drop_glass()
     if serving and serving.glass then
-        delete_object(serving.glass)
+        delete_object(serving.glass, true)
         serving.glass = nil
     end
 end
@@ -952,6 +967,30 @@ local function finish_order(order)
     end
 end
 
+local function sip_hand_drink()
+    if not hand_drink or serving or not me.ped or player_vehicle() then
+        return
+    end
+    local hd = hand_drink
+    hd.sips = hd.sips - 1
+    sound("drink.wav", 0.9)
+    if dict_ready(DRINK_DICT) then
+        play_anim(me.ped, DRINK_DICT, DRINK_CLIP, PLAY_ONCE)
+    end
+    heal(math.max(10, floor((hd.item.heal or 30) * 0.35)))
+    if (hd.item.alcohol or 0) > 0 then
+        tipsy.level = math.min(tipsy.level + hd.item.alcohol * 0.4, (Config.tipsy_full or 6.0) + 1.0)
+    elseif (hd.item.alcohol or 0) < 0 then
+        tipsy.level = math.max(0.0, tipsy.level + hd.item.alcohol * 0.5)
+    end
+    if hd.sips <= 0 then
+        notify("The Big W", "Finished your " .. hd.item.name .. ".", 4)
+        drop_hand_drink()
+    else
+        notify("The Big W", hd.item.name .. " (" .. tostring(hd.sips) .. " sips left).", 3)
+    end
+end
+
 local function take_order(index)
     local item = Config.menu[index]
     if item == nil or serving or not me.ped then
@@ -961,6 +1000,9 @@ local function take_order(index)
         notify("The Big W", "Card declined. You need $" .. tostring(item.price) .. " for the " .. item.name .. ".", 5)
         return
     end
+    if item.kind == "drink" then
+        drop_hand_drink()
+    end
     serving = { item = item, s = 0.0 }
     if item.kind == "drink" then
         bring_glass(serving)
@@ -968,7 +1010,21 @@ local function take_order(index)
     end
 end
 
+local function tick_hand_drink()
+    if not hand_drink then
+        return
+    end
+    if not me.ped or N("PED::IS_PED_DEAD_OR_DYING", "h,b->b", me.ped, true) == true or player_vehicle() then
+        drop_hand_drink()
+        return
+    end
+    if hand_drink.glass and not exists(hand_drink.glass) then
+        hand_drink = nil
+    end
+end
+
 local function tick_order(dt)
+    tick_hand_drink()
     local o = serving
     if not o then
         return
@@ -1004,10 +1060,13 @@ local function tick_order(dt)
             end
             if o.model and model_ready(o.model) then
                 hand_glass(me.ped, o.model, me.x, me.y, me.z + 1.2, function(h)
-                    if serving ~= o then
+                    if serving == o then
+                        o.glass = h
+                    elseif hand_drink and hand_drink.order == o then
+                        hand_drink.glass = h
+                    else
                         return false
                     end
-                    o.glass = h
                 end, true)
             end
         end
@@ -1022,7 +1081,16 @@ local function tick_order(dt)
     if over then
         finish_order(o)
         o.playing = false
-        drop_glass()
+        -- Keep the drink in your hand so you can walk around The Big W carrying & sipping it!
+        if not player_vehicle() and (o.glass or o.model) then
+            hand_drink = { item = o.item, model = o.model, glass = o.glass, sips = 3, order = o }
+            o.glass = nil
+            if today.blueys ~= 3 or o.item.name ~= "Bluey" then
+                notify("The Big W", "Holding your " .. o.item.name .. " (3 sips left). Sip or drop it from the VISE menu.", 5)
+            end
+        else
+            drop_glass()
+        end
         serving = nil
     end
 end
@@ -1135,37 +1203,81 @@ end
 
 -- ------------------------------------------------------------------ open and close
 
-local function close_bar()
-    close_prompts()
-    stop_music()
-    close_people()
-    close_truck()
-    for _, w in ipairs(waiting) do
-        w.cancelled = true
-    end
-    glasses = {}
-    queue = {}
-    local list = {}
-    for h in pairs(owned) do
-        list[#list + 1] = h
-    end
-    for _, h in ipairs(list) do
-        if not (serving and serving.glass == h) then
-            delete_object(h)
-        end
-    end
+local function release_models()
+    local keep_m = (hand_drink and hand_drink.model) or (serving and serving.model)
     for name, st in pairs(models) do
-        if st ~= "missing" then
+        if st ~= "missing" and name ~= keep_m then
             N("STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", model_key(name))
         end
     end
     models = {}
     music.track, music.own, music.wait = 0, nil, 0.0
-    set_state("away")
+end
+
+local function close_bar(immediate)
+    close_prompts()
+    stop_music()
+    close_people()
+    close_truck()
+    for _, w in ipairs(waiting) do
+        if not (w.carried and (serving or hand_drink)) then
+            w.cancelled = true
+        end
+    end
+    glasses = {}
+    queue = {}
+    local keep_s = serving and serving.glass
+    local keep_h = hand_drink and hand_drink.glass
+    local list = {}
+    for h in pairs(owned) do
+        if h ~= keep_s and h ~= keep_h then
+            list[#list + 1] = h
+        end
+    end
+    if immediate or #list <= DELETE_PER_TICK then
+        for _, h in ipairs(closing) do
+            delete_object(h)
+        end
+        closing = {}
+        for _, h in ipairs(list) do
+            delete_object(h)
+        end
+        release_models()
+        set_state("away")
+    else
+        for _, h in ipairs(list) do
+            owned[h] = nil
+            truck_objs[h] = nil
+            closing[#closing + 1] = h
+        end
+        set_state("closing")
+    end
+end
+
+local function tick_closing()
+    for _ = 1, DELETE_PER_TICK do
+        local n = #closing
+        if n == 0 then
+            break
+        end
+        local h = closing[n]
+        closing[n] = nil
+        if exists(h) then
+            N("OBJECT::DELETE_OBJECT", "buf->", buffer.fromstring(h))
+        end
+    end
+    if #closing == 0 then
+        release_models()
+        set_state("away")
+    end
 end
 
 local function tick_bar(dt)
     state_s = state_s + dt
+    if state == "closing" then
+        tick_closing()
+        return
+    end
     if state == "away" then
         if opt.open and me.dist < (Config.build_distance or 120.0) then
             set_state("ground")
@@ -1173,7 +1285,7 @@ local function tick_bar(dt)
         return
     end
     if not opt.open or me.dist > math.max(Config.remove_distance or 160.0, (Config.build_distance or 120.0) + 20.0) then
-        close_bar()
+        close_bar(false)
         return
     end
     if state == "ground" then
@@ -1356,6 +1468,12 @@ local function handle_requests()
     if a.sober then
         sober_up()
     end
+    if a.sip then
+        sip_hand_drink()
+    end
+    if a.drop_drink then
+        drop_hand_drink()
+    end
     if a.guests ~= nil then
         opt.guests = a.guests
         save_value("guests", a.guests)
@@ -1394,7 +1512,7 @@ local function handle_requests()
     end
 end
 
-local STATUS = { away = "Closed (opens when you come near)", ground = "Setting up...", models = "Setting up...", props = "Setting up...", open = "Open" }
+local STATUS = { away = "Closed (opens when you come near)", ground = "Setting up...", models = "Setting up...", props = "Setting up...", open = "Open", closing = "Packing up..." }
 
 vise.ui.on_menu(function()
     vise.ui.window("The Big W", function()
@@ -1403,6 +1521,17 @@ vise.ui.on_menu(function()
         vise.ui.text("Status: " .. (opt.open and STATUS[state] or "Switched off"))
         if me.dist < 1e8 then
             vise.ui.text(string.format("Distance: %.0f m", me.dist))
+        end
+        if hand_drink then
+            vise.ui.separator()
+            vise.ui.text(string.format("Holding: %s (%d sips left)", hand_drink.item.name, hand_drink.sips))
+            if vise.ui.button("Take a sip") then
+                asked.sip = true
+            end
+            vise.ui.same_line()
+            if vise.ui.button("Put down drink") then
+                asked.drop_drink = true
+            end
         end
         if vise.ui.button("Teleport to The Big W") then
             asked.warp = true
@@ -1496,7 +1625,8 @@ end)
 vise.on_unload(function()
     end_warp()
     stop_serving()
-    close_bar()
+    drop_hand_drink()
+    close_bar(true)
     for _, w in ipairs(waiting) do   -- objects the game has made but the script had not found yet
         local h = find_object(w)
         if h then
