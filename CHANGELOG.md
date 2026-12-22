@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0] - 2026-12-22
+- **New: The Big W**, a beach bar in Fort Lauderdale inspired by The Wharf. Nine menu items led by the Bluey, a bright blue Long Island Iced Tea, with health, a drink animation and a tipsy effect. Bartender, guests, food truck, patio music with a folder for your own songs, night lights, and tools to move and turn the bar.
+- **E11EVEN and Club Space map icons rebuilt** on the game's own blue nightlife pin, with the real logos. Earlier versions left the game's icons showing on the pause map.
+- **New logo pins** for Kaseya Center and Hard Rock Stadium (`Config.logo_pins`).
+- `Config.e11even_icon` chooses a stacked or one-line E11EVEN logo.
+- The installer and uninstaller handle the new icon folder.
+
 ## [1.5.0] - 2026-12-22
 - **Auto 10-Language Localization (`LOCALIZATION::GET_CURRENT_LANGUAGE`):**
   - Automatically detects GTA VI's active language at startup (**English, French, Spanish, German, Portuguese, Italian, Polish, Russian, Japanese, Korean, Simplified Chinese, Traditional Chinese**) via `scripts/lib/real_south_florida_i18n.luau`.

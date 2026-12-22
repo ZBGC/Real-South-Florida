@@ -1,12 +1,13 @@
 --!strict
--- Real South Florida v1.5.0
+-- Real South Florida v1.6.0
 -- Crash-free full-length South Florida / Miami place, park, landmark, street & highway names
 -- (312 verified labels via VISE's dedicated 1,024-slot VISE::_SET_TEXT_LABEL store with automatic
 -- overflow to vise.gameui.text_override, auto 10-language localization via LOCALIZATION::GET_CURRENT_LANGUAGE)
+-- + native-style E11EVEN / Club Space map icons (vise.gameui.map sprite swaps)
 -- + 10 native .dgtex custom map blips (0 picture_bind slots!).
 -- License: MIT
 
-local VERSION = "1.5.0"
+local VERSION = "1.6.0"
 local TAG = "[RealSouthFlorida] "
 
 local ok_cfg, Config = pcall(require, "real_south_florida_places")
@@ -101,13 +102,187 @@ local function apply_text()
         TAG, VERSION, lang, localized_count, native_count + gameui_count, native_count, gameui_count, failed_count))
 end
 
-vise.on_tick(function(_dt: number)
+-- ---------------------------------------------------------------------------
+-- Native-style map icons. The title draws the blue pin, the dark outline and the dark
+-- tint itself and only takes a white glyph from the sprite, so these swaps keep the
+-- stock look: N1N reads E11EVEN and The Vault's V is the Club Space logo.
+-- ---------------------------------------------------------------------------
+local ICON_DIR = "real_south_florida_icons/"
+local ICON_RETRY_S = 1.0
+local ICON_MAX_TRIES = 120
+
+local icon_sprites: { number } = {}
+local icons_done = false
+local icon_tries = 0
+local icon_wait_s = 0.0
+
+local function icon_list(): { { name: string, stock: string, image: string } }
+    local line = (Config :: any).e11even_icon == "line"
+    return {
+        { name = "rsf_icon_e11even", stock = "BLIP_LOCATION_NIGHTCLUB_N1N", image = if line then "e11even_line.png" else "e11even.png" },
+        { name = "rsf_icon_e11even_amb", stock = "BLIP_AMBIENT_LOCATION_NIGHTCLUB_N1N", image = "e11even_ambient.png" },
+        { name = "rsf_icon_space", stock = "BLIP_LOCATION_NIGHTCLUB_THEVAULT", image = "club_space.png" },
+        { name = "rsf_icon_space_amb", stock = "BLIP_AMBIENT_LOCATION_NIGHTCLUB_THEVAULT", image = "club_space_ambient.png" },
+    }
+end
+
+local function drop_icons()
+    local g = (vise :: any).gameui
+    local map = type(g) == "table" and g.map or nil
+    if type(map) == "table" and type(map.sprite_remove) == "function" then
+        for _, sprite in ipairs(icon_sprites) do
+            pcall(map.sprite_remove, sprite) -- also puts the title's own icon back
+        end
+    end
+    icon_sprites = {}
+end
+
+local function apply_icons(dt: number)
+    if (Config :: any).custom_blips == false then
+        icons_done = true
+        return
+    end
+    icon_wait_s -= dt
+    if icon_wait_s > 0 then
+        return
+    end
+    icon_wait_s = ICON_RETRY_S
+    icon_tries += 1
+
+    local g = (vise :: any).gameui
+    local map = type(g) == "table" and g.map or nil
+    if type(map) ~= "table" or type(map.sprite_add) ~= "function" or type(map.sprite_swap) ~= "function" then
+        icons_done = true
+        vise.log(TAG .. "map icons: this VISE has no map sprite swaps, the stock icons stay")
+        return
+    end
+
+    local why = "the game UI is not ready"
+    local ok_ready, ready = pcall(g.available)
+    if ok_ready and ready == true then
+        local swapped = 0
+        for _, icon in ipairs(icon_list()) do
+            local ok_add, sprite, add_err = pcall(map.sprite_add, icon.name, { image = ICON_DIR .. icon.image })
+            if ok_add and type(sprite) == "number" and sprite ~= 0 then
+                table.insert(icon_sprites, sprite)
+                local ok_swap, done, swap_err = pcall(map.sprite_swap, icon.stock, sprite)
+                if ok_swap and done == true then
+                    swapped += 1
+                else
+                    why = icon.stock .. ": " .. tostring(swap_err or done)
+                end
+            else
+                why = icon.image .. ": " .. tostring(add_err or sprite)
+            end
+        end
+        if swapped == #icon_list() then
+            icons_done = true
+            vise.log(string.format("%smap icons: %d native-style icon(s) swapped in (E11EVEN, Club Space)", TAG, swapped))
+            return
+        end
+        drop_icons()
+    end
+
+    if icon_tries >= ICON_MAX_TRIES then
+        icons_done = true
+        vise.log(TAG .. "map icons: gave up, the stock icons stay (" .. why .. ")")
+    elseif icon_tries == 10 then
+        vise.log(TAG .. "map icons: still waiting (" .. why .. ")")
+    end
+end
+
+-- ---------------------------------------------------------------------------
+-- Logo pins for places the title only marks with a generic icon. Same blue pin as the
+-- clubs; the title draws the pin, the image is only the white glyph.
+-- ---------------------------------------------------------------------------
+local VENUE_PIN_PARENT = 0xDCE5CDF5 -- the title's nightclub pin style
+local VENUES = {
+    { id = "rsf_pin_kaseya", name = "Kaseya Center", image = "kaseya_center.png", x = -306.9, y = 451.0, z = 20.0 },
+    { id = "rsf_pin_hardrock", name = "Hard Rock Stadium", image = "hard_rock_stadium.png", x = -1605.6, y = 1038.3, z = 20.0 },
+}
+
+local ok_ui, GameUI = pcall(require, "game_ui")
+local venue_pins: { [string]: number } = {}
+local venues_done = false
+local venue_tries = 0
+local venue_wait_s = 0.0
+
+local function apply_venue_pins(dt: number)
+    if (Config :: any).logo_pins == false or not ok_ui then
+        venues_done = true
+        return
+    end
+    venue_wait_s -= dt
+    if venue_wait_s > 0 then
+        return
+    end
+    venue_wait_s = ICON_RETRY_S
+    venue_tries += 1
+    local map = (GameUI :: any).map
+    local why = "the game UI is not ready"
+    local placed = 0
+    for _, v in ipairs(VENUES) do
+        if venue_pins[v.id] == nil then
+            local sprite, sprite_err = map.sprite(v.id, { image = ICON_DIR .. v.image })
+            local style, style_err = nil, sprite_err
+            if sprite ~= nil then
+                style, style_err = map.style(v.id .. "_style", { parent = VENUE_PIN_PARENT, sprite = sprite })
+            end
+            if style ~= nil then
+                local blip, blip_err = map.blip({ x = v.x, y = v.y, z = v.z }, { style = style, text = v.name })
+                if blip ~= nil then
+                    venue_pins[v.id] = blip
+                else
+                    why = tostring(blip_err)
+                end
+            else
+                why = tostring(style_err)
+            end
+        end
+        if venue_pins[v.id] ~= nil then
+            placed += 1
+        end
+    end
+    if placed == #VENUES then
+        venues_done = true
+        vise.log(string.format("%smap pins: %d logo pin(s) added", TAG, placed))
+    elseif venue_tries >= ICON_MAX_TRIES then
+        venues_done = true
+        vise.log(TAG .. "map pins: gave up (" .. why .. ")")
+    end
+end
+
+local function drop_venue_pins()
+    if not ok_ui then
+        return
+    end
+    for _, blip in pairs(venue_pins) do
+        pcall((GameUI :: any).map.remove_blip, blip)
+    end
+    venue_pins = {}
+    for _, v in ipairs(VENUES) do
+        pcall((GameUI :: any).map.remove_style, v.id .. "_style")
+        pcall((GameUI :: any).map.remove_sprite, v.id)
+    end
+end
+
+vise.on_tick(function(dt: number)
     if not text_done then
         apply_text()
+    end
+    if not icons_done then
+        apply_icons(dt)
+    elseif not venues_done then
+        apply_venue_pins(dt)
+    end
+    if ok_ui and next(venue_pins) ~= nil then
+        (GameUI :: any).update()
     end
 end)
 
 vise.on_unload(function()
+    drop_venue_pins()
+    drop_icons()
     local nat = (vise :: any).native
     if type(nat) == "table" and type(nat.call) == "function" then
         for _, h in ipairs(native_hashes) do

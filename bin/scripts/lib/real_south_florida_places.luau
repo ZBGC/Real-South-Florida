@@ -1,4 +1,4 @@
--- Real South Florida v1.5.0 - Place, Park, Landmark, Street & Highway Configuration
+-- Real South Florida v1.6.0 - Place, Park, Landmark, Street & Highway Configuration
 -- Edit any replacement name below or toggle any category on/off.
 -- Save this file while the game runs (or restart) to apply changes.
 -- Uses VISE's 1,024-slot VISE::_SET_TEXT_LABEL store (with automatic gameui.text_override fallback)
@@ -9,20 +9,8 @@ local Config = {}
 
 Config.language = "auto"    -- "auto" detects GTA VI's active language, or force "en", "fr", "es", "de", "pt", "it", "pl", "ru", "ja", "ko", "zh", "zh-tw"
 Config.custom_blips = true  -- Set false to keep stock GTA VI map/radar blip icons (0 text slots used!)
-
--- Custom Real-World Miami Map & Radar Blip Icons (verified ttdb_ui.ttpf 64x64 / 128x128 keys)
-Config.blips = {
-    { asset_key = "0x29911DB0E75C2333", file = "real_south_florida_blips/blip_e11even.png",          name = "rsf_blip_e11even" },          -- Strip Club -> E11EVEN (neon 11)
-    { asset_key = "0xAEF31DDD9D9639C6", file = "real_south_florida_blips/blip_club_space.png",       name = "rsf_blip_club_space" },       -- Nightlife filter -> Club Space
-    { asset_key = "0x79A22C7FF24C625B", file = "real_south_florida_blips/blip_club_space.png",       name = "rsf_blip_club_space_cash" },  -- Nightclub cash -> Club Space
-    { asset_key = "0x191CAB4881E5BCEB", file = "real_south_florida_blips/blip_mia.png",              name = "rsf_blip_mia" },              -- Airport plane -> MIA
-    { asset_key = "0xB11132EFAF84791B", file = "real_south_florida_blips/blip_kaseya.png",           name = "rsf_blip_kaseya" },           -- Basketball -> Kaseya Center / Heat
-    { asset_key = "0xBA4EC26A622B6318", file = "real_south_florida_blips/blip_hardrock.png",         name = "rsf_blip_hardrock" },         -- Sports crest -> Hard Rock Stadium
-    { asset_key = "0x194D8B629DC211FA", file = "real_south_florida_blips/blip_jackson.png",          name = "rsf_blip_jackson" },          -- Hospital -> Jackson Memorial
-    { asset_key = "0xD4AD3420BC6D35C6", file = "real_south_florida_blips/blip_speedway.png",         name = "rsf_blip_speedway" },         -- Raceway -> Homestead-Miami / Sebring
-    { asset_key = "0x0027340E90B8DCFC", file = "real_south_florida_blips/avatar_naples_pd.png",      name = "rsf_avatar_naples_pd" },      -- Capri Police -> Naples Police
-    { asset_key = "0x99F967FD76D3C21E", file = "real_south_florida_blips/avatar_miami_firearms.png", name = "rsf_avatar_miami_firearms" }, -- Vice City Firearms -> Miami Firearms
-}
+Config.logo_pins = true     -- Adds logo pins for Kaseya Center and Hard Rock Stadium; false leaves them out
+Config.e11even_icon = "stacked"  -- E11EVEN map pin: "stacked" (E11 over EVEN, easiest to read) or "line" (E11EVEN on one line)
 
 Config.enabled = {
     state_and_waters = true,
