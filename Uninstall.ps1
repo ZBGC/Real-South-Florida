@@ -21,9 +21,11 @@ foreach ($rel in @('scripts\real_south_florida.luau', 'scripts\lib\real_south_fl
         Write-Host "Removed $p"
     }
 }
-$blipsDir = Join-Path $target 'scripts\real_south_florida_blips'
-if (Test-Path -LiteralPath $blipsDir) {
-    Remove-Item -LiteralPath $blipsDir -Recurse -Force
-    Write-Host "Removed $blipsDir"
+foreach ($dirRel in @('scripts\real_south_florida_blips', 'mods\textures\real-south-florida')) {
+    $d = Join-Path $target $dirRel
+    if (Test-Path -LiteralPath $d) {
+        Remove-Item -LiteralPath $d -Recurse -Force
+        Write-Host "Removed $d"
+    }
 }
 Write-Host 'Uninstall complete.' -ForegroundColor Green

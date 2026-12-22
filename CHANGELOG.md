@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.0
+- **Zero-Overflow Dual-Store Architecture + Native `.dgtex` Map Blips (`0` `gameui.text_override` slots, `0` `picture_bind` slots!):**
+  - Switched text overrides to VISE 0.9.5's dedicated **`VISE::_SET_TEXT_LABEL`** store (with automatic seamless fallback to `vise.gameui.text_override`). `Install.ps1` now automatically sets `text_label_max_overrides = 1024` and `text_label_store_kib = 1024` in `vise.ini` — freeing **100%** of the shared 512-slot `vise.gameui.text_override` pool for other mods (`Homestead`, `ExtendedShops`, `VICEHUSTLING`, `bhm`, `Leonida Exchange`)!
+  - Enabled **`extra_streets = true`** by default — now **164 places, parks, landmarks, streets & highways / 312 verified labels** active out of the box!
+  - Converted all **10 custom Miami map & radar blips** (*E11EVEN, Club Space, MIA, Kaseya Center, Hard Rock Stadium, Jackson Memorial Hospital, Homestead-Miami/Sebring Speedway, Naples PD, Miami Firearms*) from `picture_bind` to native **`.dgtex`** overrides in `mods\textures\real-south-florida\blips\` (eliminates VISE's 16-slot `picture_bind` `out_of_memory` limit completely + fixes 1-digit hex typo on Jackson Memorial blip `0x194D8B629DC211FA`!).
+
 ## v1.3.0
 - **NEW 10 Custom Real-World Map & Radar Blips (`Config.custom_blips = true` — 0 VISE text slots!):**
   - Bound live via VISE 0.9.5's `vise.gameui.picture_bind` (zero `.rpf` edits, cleanly unbinds on unload):

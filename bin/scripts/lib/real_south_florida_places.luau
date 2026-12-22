@@ -1,7 +1,8 @@
--- Real South Florida v1.3.0 - Place, Park, Landmark, Street, Highway & Custom Map Blip Configuration
--- Edit any replacement name below or toggle any category/blip on/off.
+-- Real South Florida v1.4.0 - Place, Park, Landmark, Street & Highway Configuration
+-- Edit any replacement name below or toggle any category on/off.
 -- Save this file while the game runs (or restart) to apply changes.
--- Uses VISE native text_override (up to 255 bytes UTF-8 per label, zero crashes) + picture_bind for blips.
+-- Uses VISE's 1,024-slot VISE::_SET_TEXT_LABEL store (with automatic gameui.text_override fallback)
+-- and native .dgtex custom map blips in mods\textures\real-south-florida\blips\ (0 picture_bind slots!).
 
 local Config = {}
 
@@ -15,7 +16,7 @@ Config.blips = {
     { asset_key = "0x191CAB4881E5BCEB", file = "real_south_florida_blips/blip_mia.png",              name = "rsf_blip_mia" },              -- Airport plane -> MIA
     { asset_key = "0xB11132EFAF84791B", file = "real_south_florida_blips/blip_kaseya.png",           name = "rsf_blip_kaseya" },           -- Basketball -> Kaseya Center / Heat
     { asset_key = "0xBA4EC26A622B6318", file = "real_south_florida_blips/blip_hardrock.png",         name = "rsf_blip_hardrock" },         -- Sports crest -> Hard Rock Stadium
-    { asset_key = "0x194D8B829DC211FA", file = "real_south_florida_blips/blip_jackson.png",          name = "rsf_blip_jackson" },          -- Hospital -> Jackson Memorial
+    { asset_key = "0x194D8B629DC211FA", file = "real_south_florida_blips/blip_jackson.png",          name = "rsf_blip_jackson" },          -- Hospital -> Jackson Memorial
     { asset_key = "0xD4AD3420BC6D35C6", file = "real_south_florida_blips/blip_speedway.png",         name = "rsf_blip_speedway" },         -- Raceway -> Homestead-Miami / Sebring
     { asset_key = "0x0027340E90B8DCFC", file = "real_south_florida_blips/avatar_naples_pd.png",      name = "rsf_avatar_naples_pd" },      -- Capri Police -> Naples Police
     { asset_key = "0x99F967FD76D3C21E", file = "real_south_florida_blips/avatar_miami_firearms.png", name = "rsf_avatar_miami_firearms" }, -- Vice City Firearms -> Miami Firearms
@@ -30,8 +31,8 @@ Config.enabled = {
     towns = true,
     venues_and_nightlife = true,
     parks_and_landmarks = true,   -- 20 iconic Miami parks, stadiums, museums, hospitals & raceways (48 hashes)
-    streets_and_highways = true,  -- 28 iconic Miami streets, causeways & highways (302 total slots)
-    extra_streets = false,        -- Opt-in: 10 additional secondary streets & Keys bridges
+    streets_and_highways = true,  -- 28 iconic Miami streets, causeways & highways
+    extra_streets = true,         -- 10 additional Miami streets & Keys bridges (Alton Rd, Flagler St, Star Island Dr, etc. — 312 total!)
 }
 
 -- Each entry: { orig = "In-Game Name", name = "Real Name", hashes = { 0x..., ... } }
