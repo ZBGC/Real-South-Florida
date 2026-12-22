@@ -5,10 +5,13 @@
 **Crash-free, full-length real Miami & South Florida place, neighborhood, county, key, and venue names for GTA VI (1.0.2.1).**
 
 Part of the **Real Miami Suite**:
-- **Real-South-Florida** *(this repo — crash-free map & HUD place names)*
-- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(36 original 3D world signage `.dgtex` overrides)*
-- [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(in-game phone rebrand & icons)*
-- [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(crash-free real car makes & firearm brands)*
+- **Real-South-Florida** *(this repo — crash-free map & HUD place names + custom Miami map blips)*
+- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(88 original 3D world signage, Florida license plate, police/EMS & Metrorail `.dgtex` overrides)*
+- [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(100% in-game phone home screen: 18 real apps, in-app branding & Miami wallpapers)*
+- [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(crash-free real car makes, 46 models, 82 3D badges, ammo boxes & Miami sports jerseys)*
+- [Real-Florida-Overhaul](https://github.com/ZBGC/Real-Florida-Overhaul) *(All-in-One installer bundling all 4 mods)*
+
+![Custom Miami Map Blips Preview](docs/blips_preview.png)
 
 ---
 
@@ -19,6 +22,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 - **Zero `0xC0000005` crashes** — no raw memory scanning or pointer redirection.
 - **Full-length real names** — `Miami Beach`, `Hollywood Beach`, `Miami-Dade County`, `Collier County`, `Fort Lauderdale`, `Little Havana`, `Little Haiti`, `Key Biscayne`, `Coral Gables`, `Coconut Grove`, `Kaseya Center`, `E11EVEN`, `Club Space`, `Hard Rock Stadium`, and more.
 - **154 locations, parks, landmarks, streets & highways / 302 verified English label hashes** across 9 active categories (+ 10 opt-in extra streets).
+- **10 Custom Real-World Map & Radar Blips (`v1.3.0`, 0 text slots!):** Swaps stock pause-map/minimap & HUD icons via `vise.gameui.picture_bind` for **E11EVEN** *(neon pink/cyan `11`)*, **Club Space** *(replacing The Vault's `V`)*, **MIA Airport**, **Kaseya Center / Miami Heat**, **Hard Rock Stadium**, **Jackson Memorial Hospital**, **Homestead-Miami / Sebring Speedway**, plus **Naples Police** & **Miami Firearms** avatars! Toggle anytime via `Config.custom_blips`.
 - **No game `.rpf` files modified** — cleanly reverts on unload.
 - **Hot-reloadable config** — edit `scripts\lib\real_south_florida_places.luau` in Notepad to customize any name or toggle any category on/off.
 
@@ -34,11 +38,12 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 1. Close the game.
 2. Extract the release `.zip` anywhere.
 3. Double-click **`Install.bat`** (auto-detects VODKA, or prompts for your runner folder).
-   - *Manual install:* copy `bin\scripts\real_south_florida.luau` and `bin\scripts\lib\real_south_florida_places.luau` into your VISE `scripts\` folder.
+   - *Manual install:* copy `bin\scripts\real_south_florida.luau`, `bin\scripts\lib\real_south_florida_places.luau`, and `bin\scripts\real_south_florida_blips\` into your VISE `scripts\` folder.
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
 5. Launch GTA VI and check `vise.log` for:
    ```text
-   [RealSouthFlorida] v1.2.0 loaded: 302 text label(s) overridden (0 failed)
+   [RealSouthFlorida] v1.3.0 loaded: 302 text label(s) overridden (0 failed)
+   [RealSouthFlorida] v1.3.0 custom blips bound: 10 icon(s) overridden (0 failed)
    ```
 
 ---

@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.3.0
+- **NEW 10 Custom Real-World Map & Radar Blips (`Config.custom_blips = true` — 0 VISE text slots!):**
+  - Bound live via VISE 0.9.5's `vise.gameui.picture_bind` (zero `.rpf` edits, cleanly unbinds on unload):
+    - **E11EVEN Miami** *(neon pink/cyan `11` replacing NineNine Club)*
+    - **Club Space** *(signature crescent/star `SPACE` emblem replacing The Vault's `V`)*
+    - **MIA (Miami International Airport)** *(clean airport blip)*
+    - **Kaseya Center / Miami Heat** *(arena flame/basketball blip)*
+    - **Hard Rock Stadium** *(teal & orange stadium blip)*
+    - **Jackson Memorial Hospital** *(blue/white medical crest)*
+    - **Homestead-Miami / Sebring Speedway** *(checkered raceway blip)*
+    - **Naples Police** & **Miami Firearms** contact/store avatars
+- Updated `Install.ps1` / `Uninstall.ps1` to install and remove `scripts\real_south_florida_blips\`.
+
 ## v1.2.0
 - Added **20 Iconic Miami POIs, Parks, Museums, Hospitals, Raceways & Pro Teams** (`parks_and_landmarks = true` — now **154 locations & roads / 302 verified crash-free hashes**):
   - **Parks & Waterfront:** `Shoreline Park → Bayfront Park`, `Shoreline Park Amphitheater → FPL Solar Amphitheater`, `Shoreline Market → Bayside Marketplace`, `First Pointe → South Pointe Park`, `1010 Murals → Wynwood Walls`, `Abismo Key State Park → Bahia Honda State Park`, `Ocean Beach Marina → Miami Beach Marina`

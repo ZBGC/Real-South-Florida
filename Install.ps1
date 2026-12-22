@@ -34,13 +34,15 @@ if (-not $target) {
     }
 }
 
-Write-Host "Installing Real South Florida v1.2.0 into: $target"
+Write-Host "Installing Real South Florida v1.3.0 (302 Place/Road Labels + 10 Custom Miami Map Blips) into: $target"
 $scriptsDir = Join-Path $target 'scripts'
 $libDir = Join-Path $scriptsDir 'lib'
-New-Item -ItemType Directory -Force -Path $scriptsDir, $libDir | Out-Null
+$blipsDir = Join-Path $scriptsDir 'real_south_florida_blips'
+New-Item -ItemType Directory -Force -Path $scriptsDir, $libDir, $blipsDir | Out-Null
 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bin\scripts\real_south_florida.luau') -Destination (Join-Path $scriptsDir 'real_south_florida.luau') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bin\scripts\lib\real_south_florida_places.luau') -Destination (Join-Path $libDir 'real_south_florida_places.luau') -Force
+Copy-Item -Path (Join-Path $PSScriptRoot 'bin\scripts\real_south_florida_blips\*.png') -Destination $blipsDir -Force
 
 $oldMod = Join-Path $target 'mods\RealPlaces_BySFXenzo.asi'
 if (Test-Path -LiteralPath $oldMod) {
@@ -49,4 +51,4 @@ if (Test-Path -LiteralPath $oldMod) {
     Write-Host 'Disable or remove it (or set enabled=0 in RealPlaces_BySFXenzo.ini) so it does not conflict.' -ForegroundColor Yellow
 }
 
-Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.2.0 loaded".' -ForegroundColor Green
+Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.3.0 loaded" and "custom map blips bound".' -ForegroundColor Green
