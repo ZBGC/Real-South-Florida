@@ -1,4 +1,4 @@
-# Install.ps1 - Installs Real South Florida v1.7.0 (312 Place/Road Labels via 1,024-slot VISE::_SET_TEXT_LABEL + Auto 10-Language i18n + 10 Native .dgtex Map Blips + The Big W v1.1.0).
+# Install.ps1 - Installs Real South Florida v1.8.0 with The Wharf (The Big W on the map).
 [CmdletBinding()]
 param([string]$RunnerDir)
 $ErrorActionPreference = 'Stop'
@@ -82,7 +82,7 @@ if (-not $target) {
     if (-not $target) { throw 'Could not find vise_core.dll and plugins\vise-luau.asi in that folder. Install VISE 0.9.5+ first.' }
 }
 
-Write-Host "Installing Real South Florida v1.7.0 (312 Place/Road Labels + Auto 10-Language i18n + Real Logo Pins + The Big W v1.1.0) into: $target" -ForegroundColor Cyan
+Write-Host "Installing Real South Florida v1.8.0 (517 real names, logo map pins and The Wharf) into: $target" -ForegroundColor Cyan
 
 # 1. Install Luau scripts
 $scriptsDir = Join-Path $target 'scripts'
@@ -109,7 +109,7 @@ Copy-Item -Path (Join-Path $PSScriptRoot 'bin\mods\stream\addon\bigw_*') -Destin
 Copy-Item -Path (Join-Path $PSScriptRoot 'bin\scripts\big_w\*') -Destination (Join-Path $scriptsDir 'big_w') -Recurse -Force
 Copy-Item -Path (Join-Path $PSScriptRoot 'bin\scripts\lib\big_w_*.luau') -Destination $libDir -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bin\scripts\the_big_w.luau') -Destination $scriptsDir -Force
-Write-Host '  [OK] Installed The Big W, the Fort Lauderdale beach bar' -ForegroundColor Green
+Write-Host '  [OK] Installed The Wharf v1.2.0 (The Big W on the map)' -ForegroundColor Green
 if (-not (Test-Path -LiteralPath (Join-Path $target 'plugins\vise-vfs.asi'))) {
     Write-Host '  NOTE: plugins\vise-vfs.asi is missing, so custom models and road signs cannot load.' -ForegroundColor Yellow
 }
@@ -121,7 +121,7 @@ if (Test-Path -LiteralPath $blipDst) { Remove-Item -LiteralPath $blipDst -Recurs
 New-Item -ItemType Directory -Force -Path $blipDst | Out-Null
 Copy-Item -Path (Join-Path $blipSrc '*') -Destination $blipDst -Recurse -Force
 $bCnt = (Get-ChildItem -Path $blipDst -Recurse -Filter '*.dgtex').Count
-Write-Host "  [OK] Installed $bCnt native .dgtex custom Miami map blips (0 picture_bind slots used!)" -ForegroundColor Green
+Write-Host "  [OK] Installed $bCnt textures (map icons and The Wharf's colors)" -ForegroundColor Green
 
 # 3. Configure vise.ini for 1,024-slot dedicated VISE::_SET_TEXT_LABEL store & ensure data\ttdb junction
 Ensure-ViseTextStoreConfig $target
@@ -133,4 +133,4 @@ if (Test-Path -LiteralPath $oldMod) {
     Write-Host 'NOTE: mods\RealPlaces_BySFXenzo.asi was detected. Disable or remove it so it does not conflict.' -ForegroundColor Yellow
 }
 
-Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.6.0 loaded: 312 text label(s) overridden (312 native, 0 gameui, 0 failed)".' -ForegroundColor Green
+Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.8.0 loaded" with 517 labels.' -ForegroundColor Green

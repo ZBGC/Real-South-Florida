@@ -1,24 +1,24 @@
 --!nonstrict
--- The Big W v1.1.0 - settings. Edit, save, and the bar rebuilds itself while the game runs.
+-- The Big W v1.2.0 - settings. Edit, save, and the bar rebuilds itself while the game runs.
 
 local Config = {}
 
 -- Built-in Fort Lauderdale waterfront locations (switchable anytime in the VISE menu):
+--   river: Fort Lauderdale New River / Las Olas waterfront (1:1 Wharf Fort Lauderdale setting — default!).
 --   beach: Fort Lauderdale beachfront hotels (Waning Sands), facing the Atlantic Ocean.
---   river: Fort Lauderdale New River / Intracoastal waterfront, facing straight onto the water.
 Config.presets = {
+    river = {
+        name = "New River Waterfront (Las Olas)",
+        x = 124.0, y = 4378.0, z = 1.0, heading_deg = -78.0,
+    },
     beach = {
         name = "Fort Lauderdale Beach",
         x = 625.0, y = 4050.0, z = 4.2, heading_deg = -72.3,
     },
-    river = {
-        name = "New River Waterfront",
-        x = 124.0, y = 4378.0, z = 1.0, heading_deg = -78.0,
-    },
 }
 
--- Where the bar stands by default until you switch presets or use "Move The Big W Here".
-Config.default_place = Config.presets.beach
+-- Where The Wharf stands by default until you switch presets or use "Move The Big W Here".
+Config.default_place = Config.presets.river
 
 Config.build_distance = 120.0    -- metres: the bar is built when you come this close...
 Config.remove_distance = 160.0   -- ...and removed when you are this far away

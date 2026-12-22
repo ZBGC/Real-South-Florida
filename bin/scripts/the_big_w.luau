@@ -1,13 +1,16 @@
 --!nonstrict
--- The Big W v1.1.1 - a waterfront bar in Fort Lauderdale (Waning Sands) for GTA VI 1.0.2.1.
--- Inspired by The Wharf Fort Lauderdale. Runs on VISE 0.9.5 or newer; needs no other plugin.
+-- The Big W v1.2.0 - 1:1 Wharf Fort Lauderdale waterfront venue ("The Big W" on map, "THE WHARF" in-world).
+-- Runs on VISE 0.9.5 or newer; needs no other plugin.
+-- Features: Las Olas New River waterfront default, solid walkable Astroturf deck, entrance pergola archway,
+-- bartender Jaden, fluffy white Komondor dog Big Ben (give him a Bluey for a Focus Boost!), and a real
+-- holdable, drinkable ([Q]), throwable ([G]) Blue Long Island Iced Tea ("Bluey").
 -- License: MIT
 --
 -- Natives are called from vise.on_tick only. Menu buttons just leave a request for the next tick.
--- Everything the script makes (props, food trucks, people, blip, prompts, music, camera sway) is
+-- Everything the script makes (props, food trucks, people, Big Ben, blip, prompts, music, camera sway) is
 -- removed again when you leave, when the script reloads and when it unloads.
 
-local VERSION = "1.1.1"
+local VERSION = "1.2.0"
 local TAG = "[TheBigW] "
 
 local ok_cfg, Config = pcall(require, "big_w_config")
@@ -25,7 +28,6 @@ local ok_npc, NpcDirector = pcall(require, "npc_director")
 local ok_nav, WorldNav = pcall(require, "world_nav")
 
 local DECK_TOP = 0.02            -- the deck's walking surface above the ground
-local PIN_PARENT = 0xDCE5CDF5    -- the title's nightclub pin: blue, drawn by the title
 local DRUNK_SHAKE = 0x38208C89
 local WALLET = 0x96F2DE61
 local HAND_BONE = 28422
@@ -114,16 +116,27 @@ local function save_value(key, v)
 end
 
 local PRESETS = Config.presets or {
-    beach = Config.default_place,
-    river = { name = "New River Waterfront", x = 124.0, y = 4378.0, z = 1.0, heading_deg = -78.0 },
+    river = { name = "New River Waterfront (Las Olas)", x = 124.0, y = 4378.0, z = 1.0, heading_deg = -78.0 },
+    beach = { name = "Fort Lauderdale Beach", x = 625.0, y = 4050.0, z = 4.2, heading_deg = -72.3 },
 }
-local D = Config.default_place or PRESETS.beach
+local D = Config.default_place or PRESETS.river
 local place = {
     x = load_value("x", D.x),
     y = load_value("y", D.y),
     z = load_value("z", D.z),
     h = load_value("h", math.rad(D.heading_deg)),
 }
+-- Once, for v1.1 users: the old beach default becomes the new river default. A place you chose yourself stays.
+if load_value("spot_ver", 0) < 2 then
+    local old = PRESETS.beach
+    if old and math.abs(place.x - old.x) < 1.0 and math.abs(place.y - old.y) < 1.0 then
+        place = { x = D.x, y = D.y, z = D.z, h = math.rad(D.heading_deg) }
+        for _, k in ipairs(SAVE_KEYS) do
+            save_value(k, place[k])
+        end
+    end
+    save_value("spot_ver", 2)
+end
 local opt = {
     open = load_value("open", true),
     guests = load_value("guests", Config.guests ~= false),
@@ -298,40 +311,52 @@ local crew = nil
 local truck = nil
 local truck_wait = nil
 local prompts = {}
+local big_ben = nil              -- { ped, dict, clip, mood_until } fluffy white Komondor dog!
+local big_ben_prompt = nil       -- live prompt next to Big Ben ("Give Big Ben a Bluey" / "Pet Big Ben")
+local big_ben_prompt_bluey = false
 local serving = nil              -- the order animation currently playing
-local hand_drink = nil           -- { item, model, glass, sips } held while walking around!
+local hand_drink = nil           -- { item, model, glass, sips, cooldown } held, drinkable ([Q]) & throwable ([G])!
+local thrown_glasses = {}        -- { h, age } thrown glasses flying in physics before cleanup
 
 local function set_state(s)
     state = s
     state_s = 0.0
 end
 
--- The deck lies on the highest of nine ground points, so no sand comes through it.
+-- The deck is a raised dock: its floor lies on the highest ground under it, so no sand comes through on a
+-- sloping bank, and its sides reach 1.6 m down. Odd readings (a wall, a parked car) are left out.
 local function measure_floor()
     if not ok_nav then
         return true
     end
-    local best, sure = nil, false
-    for _, p in ipairs({ { 0, 0 }, { -10, -4 }, { 10, -4 }, { -10, 3 }, { 10, 3 }, { -10, 10 }, { 0, 10 }, { 10, 10 }, { 0, 5 } }) do
-        local x, y = to_world(p[1], p[2])
-        local ok, z, exact = pcall(WorldNav.resolve_ground_z, x, y, place.z + 0.6, place.z, { use_approx_fallback = false })
-        if ok and exact == true and type(z) == "number" and math.abs(z - place.z) < 1.2 then
-            sure = true
-            if best == nil or z > best then
-                best = z
+    local samples = {}
+    for _, lx in ipairs({ -10.5, -5.0, 0.0, 5.0, 10.5 }) do
+        for _, ly in ipairs({ -4.2, 0.5, 5.5, 10.8 }) do
+            local x, y = to_world(lx, ly)
+            local ok, z, exact = pcall(WorldNav.resolve_ground_z, x, y, place.z + 1.2, place.z, { use_approx_fallback = false })
+            if ok and exact == true and type(z) == "number" and math.abs(z - place.z) < 2.2 then
+                samples[#samples + 1] = z
             end
         end
     end
-    if sure then
-        floor_z = best
+    if #samples == 0 then
+        return false
     end
-    return sure
+    table.sort(samples)
+    local middle = samples[math.ceil(#samples / 2)]
+    floor_z = middle
+    for _, z in ipairs(samples) do
+        if z <= middle + 0.7 then
+            floor_z = z
+        end
+    end
+    return true
 end
 
 local function ground_at(x, y)
     if ok_nav then
         local ok, z, exact = pcall(WorldNav.resolve_ground_z, x, y, floor_z + 0.6, floor_z, { use_approx_fallback = false })
-        if ok and exact == true and type(z) == "number" and math.abs(z - floor_z) < 1.2 then
+        if ok and exact == true and type(z) == "number" and math.abs(z - floor_z) < 2.0 then
             return z
         end
     end
@@ -394,7 +419,7 @@ local function enqueue_item(item, own_bar)
         return
     end
     local x, y = to_world(item.x, item.y)
-    local on_deck = math.abs(item.x) < 11.1 and item.y > -4.5 and item.y < 11.25
+    local on_deck = item.on_deck or math.abs(item.x) < 11.1 and item.y > -4.5 and item.y < 11.25
     local base = floor_z
     if item.model ~= "bigw_deck" then
         base = on_deck and floor_z + DECK_TOP or ground_at(x, y)
@@ -414,6 +439,24 @@ local function start_props()
         if item.grp ~= "truck" or opt.truck then
             enqueue_item(item, own_bar)
         end
+    end
+end
+
+-- Whoever stands where the raised floor appears (after a teleport, say) is put on top of it.
+local lift_wait = 0.0
+
+local function lift_player(dt)
+    lift_wait = lift_wait - dt
+    if lift_wait > 0 or not me.ped or models["bigw_deck"] ~= "ready" or player_vehicle() then
+        return
+    end
+    lift_wait = 0.5
+    local dx, dy = me.x - place.x, me.y - place.y
+    local c, d = cos(place.h), sin(place.h)
+    local lx, ly = dx * c + dy * d, -dx * d + dy * c
+    local below = floor_z + DECK_TOP + 1.0 - me.z      -- a standing person's middle is 1 m above their feet
+    if math.abs(lx) < 11.2 and ly > -4.6 and ly < 11.3 and below > 0.12 and below < 2.6 then
+        N("ENTITY::SET_ENTITY_COORDS_NO_OFFSET", "h,v3,b,b,b,f32->", me.ped, me.x, me.y, floor_z + DECK_TOP + 1.05, false, false, false, 0.0)
     end
 end
 
@@ -477,7 +520,12 @@ local function hand_glass(ped, model, x, y, z, got, first)
                 return
             end
             local bone = N("PED::GET_PED_BONE_INDEX", "h,i32->i32", ped, HAND_BONE)
-            N("ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->", h, ped, type(bone) == "number" and bone or -1, 0.0, 0.0, -0.08, 0.0, 0.0, 0.0, false, false, false, false, 2)
+            -- Upright hand hold: visibly carries the Blue Long Island glass above your knuckles as you walk!
+            local ox, oy, oz = 0.02, 0.03, -0.04
+            if ped == me.ped then
+                ox, oy, oz = 0.03, 0.02, -0.05
+            end
+            N("ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->", h, ped, type(bone) == "number" and bone or -1, ox, oy, oz, 0.0, 0.0, 0.0, false, false, false, false, 2)
         end,
     })
 end
@@ -543,6 +591,45 @@ local function hire(list, i, spec, tag)
     end)
 end
 
+local function spawn_dog(list, i, spec)
+    local name = list[i]
+    if name == nil then
+        log_once("p_dog", "no usable Komondor/poodle model found for Big Ben")
+        return
+    end
+    if N("STREAMING::IS_MODEL_VALID", "u64->b", model_key(name)) == false then
+        spawn_dog(list, i + 1, spec)
+        return
+    end
+    local x, y = to_world(spec.x, spec.y)
+    local mine = crew
+    crew:spawn_async({
+        model = name, x = x, y = y, z = floor_z + DECK_TOP + 0.02, heading = place.h + math.rad(spec.h),
+        snap_ground = false, search_radius = 1.5, timeout_ms = 8000, tag = "big_ben",
+        block_non_temp_events = true, invincible = true,
+    }, function(ped)
+        if crew ~= mine then
+            return
+        end
+        if ped then
+            N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", ped, true)
+            big_ben = {
+                ped = ped,
+                idle_dict = spec.idle_dict, idle_clip = spec.idle_clip,
+                drink_dict = spec.drink_dict, drink_clip = spec.drink_clip,
+                bark_dict = spec.bark_dict, bark_clip = spec.bark_clip,
+                mood_until = 0.0, wait = 0.25,
+            }
+            dict_ready(spec.idle_dict)
+            dict_ready(spec.drink_dict)
+            dict_ready(spec.bark_dict)
+            vise.log(TAG .. "Big Ben (" .. name .. ") is hanging out on the Wharf lawn!")
+        else
+            spawn_dog(list, i + 1, spec)
+        end
+    end)
+end
+
 local function open_people()
     if not opt.guests or not ok_npc or crew then
         return
@@ -553,8 +640,12 @@ local function open_people()
     end
     crew = c
     people = {}
+    big_ben = nil
     local b = Layout.bartender
-    hire(b.models, 1, { x = b.x, y = b.y, h = b.h, dict = b.dict, clips = b.clips, staff = true }, "bartender")
+    hire(b.models, 1, { x = b.x, y = b.y, h = b.h, dict = b.dict, clips = b.clips, staff = true }, "jaden_bartender")
+    if Layout.dog and Layout.dog.models then
+        spawn_dog(Layout.dog.models, 1, Layout.dog)
+    end
     for i, g in ipairs(Layout.guests) do
         local set = Layout.guest_models[g.set]
         local turn = {}
@@ -577,6 +668,7 @@ local function close_people()
     end
     crew = nil
     people = {}
+    big_ben = nil
 end
 
 local function tick_people(dt)
@@ -586,6 +678,25 @@ local function tick_people(dt)
     pcall(function()
         crew:tick(dt)
     end)
+    if big_ben then
+        if not exists(big_ben.ped) then
+            big_ben = nil
+        else
+            if big_ben.mood_until > 0 then
+                big_ben.mood_until = big_ben.mood_until - dt
+            end
+            big_ben.wait = big_ben.wait - dt
+            if big_ben.wait <= 0 then
+                big_ben.wait = 1.0
+                if big_ben.mood_until <= 0 and big_ben.idle_dict and dict_ready(big_ben.idle_dict) then
+                    local playing = N("ENTITY::IS_ENTITY_PLAYING_ANIM", "h,u32,u32,i32->b", big_ben.ped, key32(big_ben.idle_dict), key32(big_ben.idle_clip), 3)
+                    if playing ~= true then
+                        play_anim(big_ben.ped, big_ben.idle_dict, big_ben.idle_clip, PLAY_LOOP)
+                    end
+                end
+            end
+        end
+    end
     for i = #people, 1, -1 do
         local p = people[i]
         p.wait = p.wait - dt
@@ -796,9 +907,10 @@ local LIGHTS = {
     { -2.0,  6.4, 3.2, 9, 2.3, 255, 186, 112 },
     {  3.6,  6.5, 3.2, 9, 2.3, 255, 186, 112 },
     {  8.4,  6.5, 3.2, 8, 2.2, 255, 186, 112 },
-    -- Entrance monument sign warm uplights
-    { -5.2, 12.65, 0.85, 5, 3.0, 255, 214, 148 },
-    { -2.6, 12.65, 0.85, 5, 3.0, 255, 214, 148 },
+    -- Entrance pergola archway warm lantern & marquee glow ("THE WHARF / FORT LAUDERDALE")
+    { -1.2, 12.1, 3.35, 7, 3.6, 255, 224, 165 },
+    {  0.5, 12.1, 3.35, 7, 4.0, 255, 224, 165 },
+    {  2.2, 12.1, 3.35, 7, 3.6, 255, 224, 165 },
 }
 local TRUCK_LIGHTS = {
     { -11.7, -2.4, 2.0, 5, 2.4, 255, 200, 125 },
@@ -950,6 +1062,56 @@ local function bring_glass(order)
     order.model = name
 end
 
+local function boost_focus(amount)
+    if not me.ped then
+        return false
+    end
+    local cur = N("PLAYER::_GET_PLAYER_SPECIAL_ABILITY_METER", "h,i32->f32", me.ped, 0)
+    if type(cur) == "number" then
+        local target = clamp(cur + amount, 0.0, 1.0)
+        N("PLAYER::_SET_PLAYER_SPECIAL_ABILITY_METER", "h,i32,f32->", me.ped, 0, target)
+        return true
+    end
+    return false
+end
+
+local function clean_thrown_glasses(all)
+    for i = #thrown_glasses, 1, -1 do
+        local g = thrown_glasses[i]
+        if all or g.age > 5.0 or not exists(g.h) then
+            delete_object(g.h, false)
+            table.remove(thrown_glasses, i)
+        end
+    end
+end
+
+local function interact_big_ben()
+    if not me.ped then
+        return
+    end
+    if hand_drink and hand_drink.item and hand_drink.item.name == "Bluey" then
+        drop_hand_drink()
+        sound("drink.wav", 0.95)
+        if big_ben and exists(big_ben.ped) then
+            big_ben.mood_until = 4.0
+            if big_ben.drink_dict and dict_ready(big_ben.drink_dict) then
+                play_anim(big_ben.ped, big_ben.drink_dict, big_ben.drink_clip, PLAY_ONCE)
+            end
+        end
+        boost_focus(0.35)
+        heal(35)
+        notify("Big Ben", "Big Ben happily laps up your Bluey! Focus meter boosted (+35%).", 5)
+    else
+        if big_ben and exists(big_ben.ped) then
+            big_ben.mood_until = 3.0
+            if big_ben.bark_dict and dict_ready(big_ben.bark_dict) then
+                play_anim(big_ben.ped, big_ben.bark_dict, big_ben.bark_clip, PLAY_ONCE)
+            end
+        end
+        notify("Big Ben", "Big Ben loves the pets! Bring him a Bluey from Jaden for a Focus Boost.", 5)
+    end
+end
+
 local function finish_order(order)
     local item = order.item
     heal(item.heal or 0)
@@ -962,9 +1124,39 @@ local function finish_order(order)
     if item.name == "Bluey" then
         today.blueys = today.blueys + 1
         if today.blueys == 3 then
-            notify("The Big W", "Three Blueys. The bartender slides you a glass of water.", 6)
+            notify("Jaden at The Wharf", "Three Blueys! Jaden slides you an ice water on the house.", 6)
         end
     end
+end
+
+local function throw_hand_drink()
+    if not hand_drink or not hand_drink.glass or not exists(hand_drink.glass) or not me.ped then
+        drop_hand_drink()
+        return
+    end
+    local h = hand_drink.glass
+    local name = hand_drink.item.name
+    hand_drink = nil
+    -- Detach glass & launch it along the player's camera aim with real 3D physics!
+    N("ENTITY::DETACH_ENTITY", "h,b,b->", h, true, true)
+    N("ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", h, true, true, false)
+    N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", h, false)
+    N("ENTITY::SET_ENTITY_DYNAMIC", "h,b->", h, true)
+    local rx, _, rz = N("CAMERA::GET_GAMEPLAY_CAM_ROT", "i32->v3", 2)
+    local fx, fy, fz = 0.0, 1.0, 0.25
+    if type(rx) == "number" and type(rz) == "number" then
+        fx = -sin(rz) * cos(rx)
+        fy = cos(rz) * cos(rx)
+        fz = sin(rx) + 0.28
+    else
+        local hd = N("ENTITY::GET_ENTITY_HEADING", "h->f32", me.ped) or 0.0
+        fx, fy, fz = -sin(hd), cos(hd), 0.30
+    end
+    local speed = 13.5
+    N("ENTITY::SET_ENTITY_VELOCITY", "h,v3->", h, fx * speed, fy * speed, fz * speed + 2.2)
+    thrown_glasses[#thrown_glasses + 1] = { h = h, age = 0.0 }
+    sound("drink.wav", 0.55)
+    notify("The Wharf", "Tossed your " .. name .. "!", 3)
 end
 
 local function sip_hand_drink()
@@ -972,6 +1164,10 @@ local function sip_hand_drink()
         return
     end
     local hd = hand_drink
+    if (hd.cooldown or 0) > 0 then
+        return
+    end
+    hd.cooldown = 1.6
     hd.sips = hd.sips - 1
     sound("drink.wav", 0.9)
     if dict_ready(DRINK_DICT) then
@@ -979,15 +1175,15 @@ local function sip_hand_drink()
     end
     heal(math.max(10, floor((hd.item.heal or 30) * 0.35)))
     if (hd.item.alcohol or 0) > 0 then
-        tipsy.level = math.min(tipsy.level + hd.item.alcohol * 0.4, (Config.tipsy_full or 6.0) + 1.0)
+        tipsy.level = math.min(tipsy.level + hd.item.alcohol * 0.45, (Config.tipsy_full or 6.0) + 1.0)
     elseif (hd.item.alcohol or 0) < 0 then
         tipsy.level = math.max(0.0, tipsy.level + hd.item.alcohol * 0.5)
     end
     if hd.sips <= 0 then
-        notify("The Big W", "Finished your " .. hd.item.name .. ".", 4)
+        notify("The Wharf", "Finished your " .. hd.item.name .. ".", 4)
         drop_hand_drink()
     else
-        notify("The Big W", hd.item.name .. " (" .. tostring(hd.sips) .. " sips left).", 3)
+        notify("The Wharf", hd.item.name .. " (" .. tostring(hd.sips) .. " sips left). [Q] Drink  •  [G] Throw", 3)
     end
 end
 
@@ -997,7 +1193,7 @@ local function take_order(index)
         return
     end
     if not pay(item.price or 0) then
-        notify("The Big W", "Card declined. You need $" .. tostring(item.price) .. " for the " .. item.name .. ".", 5)
+        notify("Jaden at The Wharf", "Card declined. You need $" .. tostring(item.price) .. " for the " .. item.name .. ".", 5)
         return
     end
     if item.kind == "drink" then
@@ -1010,9 +1206,27 @@ local function take_order(index)
     end
 end
 
-local function tick_hand_drink()
+local function tick_hand_drink(dt)
+    for i = #thrown_glasses, 1, -1 do
+        local g = thrown_glasses[i]
+        g.age = g.age + dt
+    end
+    clean_thrown_glasses(false)
+
+    -- Keep Big Ben's prompt label synchronized with whether you're holding a Bluey!
+    local holding_bluey = hand_drink ~= nil and hand_drink.item ~= nil and hand_drink.item.name == "Bluey"
+    if big_ben_prompt and big_ben_prompt_bluey ~= holding_bluey then
+        big_ben_prompt_bluey = holding_bluey
+        pcall(function()
+            big_ben_prompt:set_text(holding_bluey and "Give Big Ben your Bluey (Focus Boost)" or "Pet Big Ben")
+        end)
+    end
+
     if not hand_drink then
         return
+    end
+    if (hand_drink.cooldown or 0) > 0 then
+        hand_drink.cooldown = math.max(0.0, hand_drink.cooldown - dt)
     end
     if not me.ped or N("PED::IS_PED_DEAD_OR_DYING", "h,b->b", me.ped, true) == true or player_vehicle() then
         drop_hand_drink()
@@ -1020,11 +1234,27 @@ local function tick_hand_drink()
     end
     if hand_drink.glass and not exists(hand_drink.glass) then
         hand_drink = nil
+        return
+    end
+    -- Direct in-world gameplay controls (NO VISE menu needed!):
+    --   [Q] / LB = Sip your drink    [G] / RB = Throw the glass    [X] = Put down
+    local inp = vise.input
+    if type(inp) == "table" and not (ok_ui and type(GameUI.is_menu_open) == "function" and GameUI.is_menu_open()) then
+        if (type(inp.just_pressed) == "function" and inp.just_pressed("Q"))
+            or (type(inp.pad_just_pressed) == "function" and inp.pad_just_pressed("LB")) then
+            sip_hand_drink()
+        elseif (type(inp.just_pressed) == "function" and inp.just_pressed("G"))
+            or (type(inp.pad_just_pressed) == "function" and inp.pad_just_pressed("RB")) then
+            throw_hand_drink()
+        elseif type(inp.just_pressed) == "function" and inp.just_pressed("X") then
+            notify("The Wharf", "Put down your " .. hand_drink.item.name .. ".", 3)
+            drop_hand_drink()
+        end
     end
 end
 
 local function tick_order(dt)
-    tick_hand_drink()
+    tick_hand_drink(dt)
     local o = serving
     if not o then
         return
@@ -1047,17 +1277,14 @@ local function tick_order(dt)
         return
     end
     if not o.started then
-        local ready = dict_ready(DRINK_DICT) and (o.model == nil or model_ready(o.model))
+        local ready = o.model == nil or model_ready(o.model)
         if not ready and o.s < 4.0 then
             return
         end
         o.started, o.s = true, 0.0
-        sound("drink.wav", 0.9)
+        sound("drink.wav", 0.85)
+        -- Hand the Bluey (or Wharf cocktail) straight into your right hand so you carry, sip ([Q]), throw ([G]), or share with Big Ben!
         if not player_vehicle() then
-            if dict_ready(DRINK_DICT) then
-                play_anim(me.ped, DRINK_DICT, DRINK_CLIP, PLAY_ONCE)
-                o.playing = true
-            end
             if o.model and model_ready(o.model) then
                 hand_glass(me.ped, o.model, me.x, me.y, me.z + 1.2, function(h)
                     if serving == o then
@@ -1072,23 +1299,24 @@ local function tick_order(dt)
         end
         return
     end
-    local over = o.s > 6.0
-    if o.playing and o.s > 0.6 then
-        over = over or N("ENTITY::IS_ENTITY_PLAYING_ANIM", "h,u32,u32,i32->b", me.ped, key32(DRINK_DICT), key32(DRINK_CLIP), 3) ~= true
-    elseif not o.playing then
-        over = over or o.s > 2.0
-    end
-    if over then
-        finish_order(o)
-        o.playing = false
-        -- Keep the drink in your hand so you can walk around The Big W carrying & sipping it!
+    if o.s > 0.35 then
+        today.orders = today.orders + 1
+        if o.item.name == "Bluey" then
+            today.blueys = today.blueys + 1
+        end
+        local third = o.item.name == "Bluey" and today.blueys == 3
         if not player_vehicle() and (o.glass or o.model) then
-            hand_drink = { item = o.item, model = o.model, glass = o.glass, sips = 3, order = o }
+            hand_drink = { item = o.item, model = o.model, glass = o.glass, sips = 4, cooldown = 0.25, order = o }
             o.glass = nil
-            if today.blueys ~= 3 or o.item.name ~= "Bluey" then
-                notify("The Big W", "Holding your " .. o.item.name .. " (3 sips left). Sip or drop it from the VISE menu.", 5)
+            if third then
+                notify("Jaden at The Wharf", "Your third Bluey! Jaden says the ice water is on the house. [Q] Drink  •  [G] Throw  •  [X] Put Down", 7)
+            elseif o.item.name == "Bluey" then
+                notify("Jaden at The Wharf", "Jaden slides you a cold Bluey! [Q] Drink  •  [G] Throw  •  [X] Put Down  •  Give to Big Ben for Focus Boost", 7)
+            else
+                notify("Jaden at The Wharf", "Jaden hands you a " .. o.item.name .. ". [Q] Drink  •  [G] Throw  •  [X] Put Down", 6)
             end
         else
+            finish_order(o)
             drop_glass()
         end
         serving = nil
@@ -1096,6 +1324,7 @@ local function tick_order(dt)
 end
 
 local wanted_order = nil
+local asked = {}                 -- requests from prompts & VISE menu, handled on the next tick
 
 local function open_menu()
     if not ok_ui or serving then
@@ -1125,18 +1354,32 @@ local function open_prompts()
     if not ok_ui or #prompts > 0 then
         return
     end
-    local spots = { { 0.0, 1.0, 1.25, "Order at The Big W" } }
+    local spots = { { 0.0, 1.0, 1.25, "Order from Jaden at The Wharf", open_menu } }
     if opt.truck then
         local tp = Layout.truck_prompt or { x = Layout.truck.x + 2.4, y = Layout.truck.y, z = 1.4 }
-        spots[2] = { tp.x, tp.y, tp.z, "Order from the food trucks" }
+        spots[#spots + 1] = { tp.x, tp.y, tp.z, "Order from the Wharf Food Trucks", open_menu }
     end
     for _, s in ipairs(spots) do
         local x, y = to_world(s[1], s[2])
-        local ok, handle, why = pcall(GameUI.prompt, { at = { x = x, y = y, z = floor_z + s[3] }, text = s[4], on_press = open_menu })
+        local ok, handle, why = pcall(GameUI.prompt, { at = { x = x, y = y, z = floor_z + s[3] }, text = s[4], on_press = s[5] })
         if ok and handle ~= nil then
             prompts[#prompts + 1] = handle
         else
             log_once("prompt", "the order prompt could not be made: " .. tostring(ok and why or handle))
+        end
+    end
+    -- Dedicated Big Ben prompt right beside the fluffy Komondor on the Astroturf!
+    if opt.guests and Layout.dog then
+        local dx, dy = to_world(Layout.dog.x, Layout.dog.y)
+        local has_b = hand_drink ~= nil and hand_drink.item ~= nil and hand_drink.item.name == "Bluey"
+        local label = has_b and "Give Big Ben your Bluey (Focus Boost)" or "Pet Big Ben"
+        local ok, handle = pcall(GameUI.prompt, { at = { x = dx, y = dy, z = floor_z + DECK_TOP + 0.72 }, text = label, on_press = function()
+            asked.big_ben = true
+        end })
+        if ok and handle ~= nil then
+            big_ben_prompt = handle
+            big_ben_prompt_bluey = has_b
+            prompts[#prompts + 1] = handle
         end
     end
 end
@@ -1151,9 +1394,11 @@ local function close_prompts()
         pcall(GameUI.close_menu)
     end
     prompts = {}
+    big_ben_prompt = nil
+    big_ben_prompt_bluey = false
 end
 
--- ------------------------------------------------------------------ map pin
+-- ------------------------------------------------------------------ map pin (Full Pause-Map Overview + Minimap!)
 
 local pin = { id = nil, ready = false, wait = 0.0, tries = 0 }
 
@@ -1186,7 +1431,19 @@ local function tick_pin(dt)
         pin.why = why
         return
     end
-    local _, style = pcall(GameUI.map.style, "the_big_w_pin", { parent = PIN_PARENT, sprite = sprite })
+    -- Register a dedicated Pause-Map filter row ("The Big W") + default BLIP_STYLE_SAFEHOUSE parent
+    -- so the Big W marker shows clearly across the FULL zoomed-out pause overview map & legend!
+    local row = nil
+    if type(GameUI.map.row) == "function" then
+        local ok_r, r = pcall(GameUI.map.row, "the_big_w_row", { label = "The Big W", image = "big_w/big_w_icon.png" })
+        if ok_r and type(r) == "number" then
+            row = r
+        end
+    end
+    local _, style = pcall(GameUI.map.style, "the_big_w_pin", { sprite = sprite, category = row, size = 1.35 })
+    if type(style) ~= "number" then
+        _, style = pcall(GameUI.map.style, "the_big_w_pin", { sprite = sprite, size = 1.35 })
+    end
     if type(style) ~= "number" then
         return
     end
@@ -1246,7 +1503,6 @@ local function close_bar(immediate)
         set_state("away")
     else
         for _, h in ipairs(list) do
-            owned[h] = nil
             truck_objs[h] = nil
             closing[#closing + 1] = h
         end
@@ -1262,6 +1518,7 @@ local function tick_closing()
         end
         local h = closing[n]
         closing[n] = nil
+        owned[h] = nil
         if exists(h) then
             N("OBJECT::DELETE_OBJECT", "buf->", buffer.fromstring(h))
         end
@@ -1301,6 +1558,7 @@ local function tick_bar(dt)
             set_state("props")
         end
     elseif state == "props" then
+        lift_player(dt)
         if tick_props() or state_s > 60.0 then
             set_state("open")
             open_truck()
@@ -1312,6 +1570,7 @@ local function tick_bar(dt)
         if #queue > 0 then
             tick_props()
         end
+        lift_player(dt)
         tick_people(dt)
         tick_music(dt)
         tick_lights(dt)
@@ -1445,8 +1704,6 @@ end
 
 -- ------------------------------------------------------------------ VISE menu
 
-local asked = {}                 -- requests from the menu, handled on the next tick
-
 local function handle_requests()
     local a = asked
     asked = {}
@@ -1471,8 +1728,14 @@ local function handle_requests()
     if a.sip then
         sip_hand_drink()
     end
+    if a.throw_drink then
+        throw_hand_drink()
+    end
     if a.drop_drink then
         drop_hand_drink()
+    end
+    if a.big_ben then
+        interact_big_ben()
     end
     if a.guests ~= nil then
         opt.guests = a.guests
@@ -1524,16 +1787,20 @@ vise.ui.on_menu(function()
         end
         if hand_drink then
             vise.ui.separator()
-            vise.ui.text(string.format("Holding: %s (%d sips left)", hand_drink.item.name, hand_drink.sips))
-            if vise.ui.button("Take a sip") then
+            vise.ui.text(string.format("Holding: %s (%d sips) — [Q] Drink  [G] Throw  [X] Drop", hand_drink.item.name, hand_drink.sips))
+            if vise.ui.button("Drink [Q]") then
                 asked.sip = true
             end
             vise.ui.same_line()
-            if vise.ui.button("Put down drink") then
+            if vise.ui.button("Throw [G]") then
+                asked.throw_drink = true
+            end
+            vise.ui.same_line()
+            if vise.ui.button("Drop [X]") then
                 asked.drop_drink = true
             end
         end
-        if vise.ui.button("Teleport to The Big W") then
+        if vise.ui.button("Teleport to The Wharf") then
             asked.warp = true
         end
         vise.ui.same_line()
@@ -1541,12 +1808,12 @@ vise.ui.on_menu(function()
             asked.gps = true
         end
         vise.ui.separator()
-        if vise.ui.button("Back to the beach") then
-            asked.preset = "beach"
+        if vise.ui.button("New River (Las Olas)") then
+            asked.preset = "river"
         end
         vise.ui.same_line()
-        if vise.ui.button("New River dock") then
-            asked.preset = "river"
+        if vise.ui.button("Fort Lauderdale Beach") then
+            asked.preset = "beach"
         end
         if vise.ui.button("Move The Big W Here") then
             asked.move = true
@@ -1626,6 +1893,7 @@ vise.on_unload(function()
     end_warp()
     stop_serving()
     drop_hand_drink()
+    clean_thrown_glasses(true)
     close_bar(true)
     for _, w in ipairs(waiting) do   -- objects the game has made but the script had not found yet
         local h = find_object(w)
@@ -1639,6 +1907,9 @@ vise.on_unload(function()
     if ok_ui and type(GameUI.map) == "table" then
         pcall(GameUI.map.remove_style, "the_big_w_pin")
         pcall(GameUI.map.remove_sprite, "the_big_w")
+        if type(GameUI.map.remove_row) == "function" then
+            pcall(GameUI.map.remove_row, "the_big_w_row")
+        end
     end
 end)
 

@@ -6,7 +6,7 @@
 
 Part of the **Real Miami Suite**:
 - **Real-South-Florida** *(this repo — crash-free map & HUD place names + custom Miami map blips)*
-- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(1,879 real highway signs, real police cars, Florida plates, Metrorail and 98 world signs)*
+- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(1,879 real road signs, 121 police and civic car decals, billboards and Florida plates)*
 - [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(100% in-game phone home screen: 18 real apps, in-app branding & Miami wallpapers)*
 - [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(crash-free real car makes, 46 models, 82 3D badges, ammo boxes & Miami sports jerseys)*
 - [Real-Florida-Overhaul](https://github.com/ZBGC/Real-Florida-Overhaul) *(All-in-One installer bundling all 4 mods)*
@@ -16,13 +16,17 @@ Part of the **Real Miami Suite**:
 
 ---
 
-## The Big W (v1.1.0): a Fort Lauderdale waterfront bar
+## The Wharf, Fort Lauderdale (The Big W on the map)
 
-![The Big W](docs/big_w_banner.jpg)
+![The Wharf](docs/big_w_banner.jpg)
 
-Inspired by **The Wharf Fort Lauderdale** — now massively upgraded in v1.7.0! Features a **~70% lush green Astroturf courtyard** framed by whitewashed coastal boardwalk planks and a **wooden boat-dock edge** (pilings, mooring cleats & draped rope), a blue-tiled bar with a **glowing backlit THE BIG W marquee**, **4 colorful food trucks & airstreams** (Birria Tacos, Wood-Fired Pizza w/ stovepipe, Silver/Navy Lobster Airstream, Mojo Donuts), **Wharf lawn games** (Cornhole boards with beanbags, 14-tier Giant Jenga, Ping-Pong), **solid collision** on umbrella poles/posts/planters/trucks, **10 living guests** (4 seated in the VIP lounge, picnic bench & barstool + 6 standing), **2 one-click Fort Lauderdale locations** (**Fort Lauderdale Beach** & **New River dock**), patio music, warm night lights, and its own W pin on the map.
+A waterfront bar modeled on The Wharf Fort Lauderdale, on the New River by Las Olas. Walk through the entrance arch onto a raised dock with a green lawn, a blue tile bar under a striped awning, navy umbrellas, four food trucks, cornhole, giant Jenga and ping-pong. The signs say **THE WHARF**; the map pin says **The Big W**.
 
-![From the waterfront dock](docs/big_w_day.png)
+- **Jaden** runs the bar.
+- **Big Ben**, a big fluffy white dog, lives on the lawn. Give him a Bluey and your focus meter goes up by 35%. The game has no Komondor, so its fluffiest dog plays him.
+- **The Bluey** is a tall blue Long Island Iced Tea that you hold in your hand: **Q** to drink, **G** to throw, **X** to put it down. On a controller, LB drinks and RB throws.
+
+![From the waterfront](docs/big_w_day.png)
 ![The bar](docs/big_w_bar.png)
 ![After dark](docs/big_w_night.png)
 
@@ -47,8 +51,8 @@ Walk up to the bar or the food truck row and press the key shown on screen. Ever
 After about two drinks the camera starts to sway, and it gets stronger with every drink. It wears off by itself. Orders are free; set `Config.charge_money = true` to pay menu prices.
 
 ### In the VISE menu, under The Big W
-- **Teleport to The Big W** and **Set GPS**
-- **Back to the beach** and **New River dock** (1-click switcher between Fort Lauderdale Beach & New River Waterfront)
+- **Teleport to The Wharf** and **Set GPS**
+- **New River (Las Olas)** and **Fort Lauderdale Beach** switch between the two ready-made places
 - **Move The Big W Here**, **Rotate left**, **Rotate right**. Your spot is remembered.
 - Switches for the bar itself, the bartender and guests, the food trucks and patio music, plus music volume
 - **Sober up now**, when you have had a few
@@ -60,7 +64,8 @@ Put `.wav` files in `scripts\big_w\music\` named `track01.wav`, `track02.wav` an
 
 ### Good to know
 - The bar is built when you come within about 120 m and removed when you leave.
-- Hidden stock colliders keep the bar, 4 food trucks, umbrella poles, light posts, dock pilings, planters and Giant Jenga solid.
+- Hidden game props make the dock floor, steps, bar, food trucks and poles solid.
+- If you used v1.7.0 at its default beach spot, the bar moves to the river once. A place you chose yourself stays.
 - If a prop or person is missing from your game version, the bar opens without it.
 
 ---
@@ -71,7 +76,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 **Real South Florida** uses **VISE 0.9.5's native `vise.gameui.text_override` hook** instead, with its dedicated text store when available:
 - **Zero `0xC0000005` crashes** — no raw memory scanning or pointer redirection.
 - **Full-length real names** — `Miami Beach`, `Hollywood Beach`, `Miami-Dade County`, `Collier County`, `Fort Lauderdale`, `Little Havana`, `Little Haiti`, `Key Biscayne`, `Coral Gables`, `Coconut Grove`, `Kaseya Center`, `E11EVEN`, `Club Space`, `Hard Rock Stadium`, and more.
-- **164 locations, parks, landmarks, streets & highways / 312 verified labels**, in 10+ languages.
+- **176 stores, restaurants, banks and gas stations plus 164 places, parks, landmarks and roads / 517 labels**, in 10+ languages.
 - **Real logos on the map (new in v1.6.0):** **E11EVEN** and **Club Space** now use the game's own blue pin with the real logo, and **Kaseya Center** and **Hard Rock Stadium** get logo pins of their own. MIA, Jackson Memorial Hospital, the raceways, Naples Police and Miami Firearms icons are included too.
 - **No game `.rpf` files modified** — cleanly reverts on unload.
 - **Hot-reloadable config** — edit `scripts\lib\real_south_florida_places.luau` in Notepad to customize any name or toggle any category on/off.
@@ -90,13 +95,14 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 3. Double-click **`Install.bat`** (auto-detects VODKA, or prompts for your runner folder).
    - *By hand:* copy the contents of `bin\` into your VISE folder, keeping the folder names.
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
-5. Launch GTA VI. `vise.log` shows a `[RealSouthFlorida] v1.6.0 loaded` line with 312 labels and `[TheBigW] v1.1.0 ready`.
+5. Launch GTA VI. `vise.log` shows `[RealSouthFlorida] v1.8.0 loaded` with 517 labels and `[TheBigW] v1.2.0 ready`.
 
 ---
 
 ## Customization
 Open `<runner>\scripts\lib\real_south_florida_places.luau` in any text editor:
 - Toggle whole categories under `Config.enabled` (`true` / `false`).
+- `Config.enabled.map_store_pois = false` turns off the real store names.
 - `Config.e11even_icon = "stacked"` or `"line"` picks the E11EVEN logo layout.
 - `Config.logo_pins = false` removes the Kaseya Center and Hard Rock Stadium pins.
 - Rename any entry by changing its `name = "..."` value (up to 255 UTF-8 bytes).
