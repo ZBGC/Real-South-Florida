@@ -6,7 +6,7 @@
 
 Part of the **Real Miami Suite**:
 - **Real-South-Florida** *(this repo — crash-free map & HUD place names + custom Miami map blips)*
-- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(1,879 real road signs, 121 police and civic car decals, billboards and Florida plates)*
+- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(1,879 real road signs, real storefronts, gas stations and banks, 197 police and civic car decals, billboards and Florida plates)*
 - [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(100% in-game phone home screen: 18 real apps, in-app branding & Miami wallpapers)*
 - [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(crash-free real car makes, 46 models, 82 3D badges, ammo boxes & Miami sports jerseys)*
 - [Real-Florida-Overhaul](https://github.com/ZBGC/Real-Florida-Overhaul) *(All-in-One installer bundling all 4 mods)*
@@ -95,7 +95,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 3. Double-click **`Install.bat`** (auto-detects VODKA, or prompts for your runner folder).
    - *By hand:* copy the contents of `bin\` into your VISE folder, keeping the folder names.
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
-5. Launch GTA VI. `vise.log` shows `[RealSouthFlorida] v1.8.0 loaded` with 517 labels and `[TheBigW] v1.2.0 ready`.
+5. Launch GTA VI. `vise.log` shows `[RealSouthFlorida] v1.9.0 loaded` with 517 labels and `[TheBigW] v1.2.0 ready`.
 
 ---
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.9.0] - 2026-12-22
+- Gas station names on the map now match their signs: Xero is Shell, Globe Oil is Chevron and Arrow is Mobil.
+
 ## [1.8.0] - 2026-12-22
 - **176 real stores on the map:** Taco Bell, 7-Eleven, Pollo Tropical, Burger King, Publix, Starbucks, Chase, Bank of America, Wells Fargo, Chevron, Shell, Wawa and more, for 517 labels in total.
 - **The Wharf v1.2.0** (The Big W on the map):
