@@ -18,7 +18,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 **Real South Florida** uses **VISE 0.9.5's native `vise.gameui.text_override` hook** instead:
 - **Zero `0xC0000005` crashes** — no raw memory scanning or pointer redirection.
 - **Full-length real names** — `Miami Beach`, `Hollywood Beach`, `Miami-Dade County`, `Collier County`, `Fort Lauderdale`, `Little Havana`, `Little Haiti`, `Key Biscayne`, `Coral Gables`, `Coconut Grove`, `Kaseya Center`, `E11EVEN`, `Club Space`, `Hard Rock Stadium`, and more.
-- **106 locations / 226 verified English label hashes** across 7 toggleable categories.
+- **134 locations, streets & highways / 254 verified English label hashes** across 8 active categories (+ 10 opt-in extra streets).
 - **No game `.rpf` files modified** — cleanly reverts on unload.
 - **Hot-reloadable config** — edit `scripts\lib\real_south_florida_places.luau` in Notepad to customize any name or toggle any category on/off.
 
@@ -38,7 +38,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
 5. Launch GTA VI and check `vise.log` for:
    ```text
-   [RealSouthFlorida] v1.0.2 loaded: 226 text label(s) overridden (0 failed)
+   [RealSouthFlorida] v1.1.0 loaded: 254 text label(s) overridden (0 failed)
    ```
 
 ---
@@ -148,6 +148,14 @@ Open `<runner>\scripts\lib\real_south_florida_places.luau` in any text editor:
 | VCIA Gator Parking | **MIA Dolphin Garage** | Miami International Airport |
 | VCIA Manatee Parking | **MIA Flamingo Garage** | Miami International Airport |
 | VCIA Central / N. Terminal / Concourses | **MIA Terminals & Concourses** | Miami International Airport |
+| I-97 / I-297 / I-404 | **I-95 / I-395 / I-195** | Highways & Expressways |
+| Sunbelt Hwy / Mariner's Hwy | **Florida's Turnpike / Overseas Hwy (US-1)** | Highways & Expressways |
+| US-628 / Southside Fwy / Flamingo Pkwy | **Palmetto Expy (SR 826) / Dolphin Expy (SR 836) / Airport Expy (SR 112)** | Highways & Expressways |
+| MacAlister / Atlantic / Catalan / Rialto | **MacArthur / Julia Tuttle / Rickenbacker / Venetian Causeways** | Causeways & Bridges |
+| Keylime Causeway / Port VC / Tequesta / Evergreen Bridge | **Seven Mile Bridge / PortMiami / Brickell Ave / Sawgrass Mills Bridges** | Causeways & Bridges |
+| Ocean Beach / Ocean Sound / Washburn | **Ocean Drive / Collins Ave / Washington Ave** | Miami Streets |
+| Catalan Blvd / Del Rio Blvd / SW 8th St | **Biscayne Blvd / Brickell Ave / Calle Ocho (SW 8th St)** | Miami Streets |
+| North & South Vice Ave / Coral Ave / Seaview Blvd | **North & South Miami Ave / Coral Way (Miracle Mile) / Las Olas Blvd** | Miami Streets |
 
 ---
 

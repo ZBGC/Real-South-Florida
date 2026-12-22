@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.0
+- Added **28 Iconic Real Miami Streets, Causeways & Highways** (`streets_and_highways = true` — now **134 locations & roads / 254 verified hashes**, safely fitting alongside the entire Real Miami Suite under VISE's 512 global slot cap!):
+  - **Highways & Expressways:** `I-95`, `I-395`, `I-195`, `Florida's Turnpike`, `Overseas Hwy (US-1)`, `Palmetto Expy (SR 826)`, `Dolphin Expy (SR 836)`, `Julia Tuttle Fwy (I-195)`, `South Dixie Hwy (US-1)`, `Airport Expy (SR 112)`
+  - **Causeways & Bridges:** `MacArthur Causeway`, `Julia Tuttle Causeway`, `Rickenbacker Causeway`, `Venetian Causeway`, `PortMiami Bridge`, `Brickell Avenue Bridge`, `Sawgrass Mills Bridge`, `Seven Mile Bridge`
+  - **Streets & Boulevards:** `Ocean Drive`, `Collins Avenue`, `Washington Avenue`, `Biscayne Boulevard`, `Brickell Avenue`, `Calle Ocho (SW 8th St)`, `North Miami Avenue`, `South Miami Avenue`, `Coral Way (Miracle Mile)`, `Las Olas Boulevard`
+- Added optional `extra_streets = false` toggle (10 additional roads & Keys bridges: `Alton Road`, `Flagler Street`, `Bayshore Drive`, `Brickell Bay Drive`, `Star Island Drive`, `Gratigny Pkwy`, `Jewfish Creek Bridge`, `Channel Two Bridge`, `Jolley Bridge`, `NW 36th St`).
+
 ## v1.0.2
 - Fixed mall mapping accuracy: **Evergreen Mall → Sawgrass Mills** (Sunrise / Broward) and **Galaxy Mall → Aventura Mall**.
 

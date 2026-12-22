@@ -1,4 +1,4 @@
--- Real South Florida v1.0.0 - Place & Venue Configuration
+-- Real South Florida v1.1.0 - Place, Venue, Street & Highway Configuration
 -- Edit any replacement name below or toggle any category on/off.
 -- Save this file while the game runs (or restart) to apply changes.
 -- Uses VISE native text_override (up to 255 bytes UTF-8 per label, zero crashes).
@@ -13,6 +13,8 @@ Config.enabled = {
     keys_and_outer_islands = true,
     towns = true,
     venues_and_nightlife = true,
+    streets_and_highways = true,  -- 28 iconic Miami streets, causeways & highways (254 total slots)
+    extra_streets = false,        -- Opt-in: 10 additional secondary streets & Keys bridges
 }
 
 -- Each entry: { orig = "In-Game Name", name = "Real Name", hashes = { 0x..., ... } }
@@ -144,6 +146,53 @@ Config.categories = {
         { orig = "VCIA Passenger Bridge", name = "MIA Passenger Bridge", hashes = { 0x5ED47321 } },
         { orig = "VCIA North Central Gate", name = "MIA North Central Gate", hashes = { 0x5EC2CD93 } },
         { orig = "VCIA Allied Air Hangar", name = "MIA Allied Air Hangar", hashes = { 0x19FFBEEA } },
+    },
+    -- Iconic Miami Streets, Causeways & Highways (28 verified global HUD labels)
+    streets_and_highways = {
+        -- Highways & Expressways
+        { orig = "I-97", name = "I-95", hashes = { 0xEEB86544 } },
+        { orig = "I-297", name = "I-395", hashes = { 0x07120C82 } },
+        { orig = "I-404", name = "I-195", hashes = { 0x64D0D0D6 } },
+        { orig = "Sunbelt Hwy", name = "Florida's Turnpike", hashes = { 0xD3753ADD } },
+        { orig = "Mariner's Hwy", name = "Overseas Hwy (US-1)", hashes = { 0x28770812 } },
+        { orig = "US-628", name = "Palmetto Expy (SR 826)", hashes = { 0x2B28DCAC } },
+        { orig = "Southside Freeway", name = "Dolphin Expy (SR 836)", hashes = { 0x5ACEC7F7 } },
+        { orig = "Decor District Freeway", name = "Julia Tuttle Fwy (I-195)", hashes = { 0xDAF54512 } },
+        { orig = "Peacock Bay Freeway", name = "South Dixie Hwy (US-1)", hashes = { 0xE58F5D7E } },
+        { orig = "Flamingo Pkwy", name = "Airport Expy (SR 112)", hashes = { 0x37897EBF } },
+        -- Iconic Causeways & Bridges
+        { orig = "MacAlister Causeway", name = "MacArthur Causeway", hashes = { 0xF4F5F9FA } },
+        { orig = "Atlantic Causeway", name = "Julia Tuttle Causeway", hashes = { 0x560ED57D } },
+        { orig = "Catalan Way", name = "Rickenbacker Causeway", hashes = { 0x1BF9C205 } },
+        { orig = "Rialto Way", name = "Venetian Causeway", hashes = { 0xDFBD8CD9 } },
+        { orig = "Port VC Bridge", name = "PortMiami Bridge", hashes = { 0x31F173F0 } },
+        { orig = "Tequesta Bridge", name = "Brickell Avenue Bridge", hashes = { 0xBC4AEF05 } },
+        { orig = "Evergreen Mall Bridge", name = "Sawgrass Mills Bridge", hashes = { 0xF3CE0510 } },
+        { orig = "Keylime Causeway", name = "Seven Mile Bridge", hashes = { 0xF91FE532 } },
+        -- Iconic Miami Boulevards & Avenues
+        { orig = "Ocean Beach Rd", name = "Ocean Drive", hashes = { 0xEC4288DE } },
+        { orig = "Ocean Sound Rd", name = "Collins Avenue", hashes = { 0xCC3B5CD0 } },
+        { orig = "Washburn Ave", name = "Washington Avenue", hashes = { 0x6983EDE8 } },
+        { orig = "Catalan Blvd", name = "Biscayne Boulevard", hashes = { 0x64BAE9FC } },
+        { orig = "Del Rio Blvd", name = "Brickell Avenue", hashes = { 0x001AD01C } },
+        { orig = "SW 8th St", name = "Calle Ocho (SW 8th St)", hashes = { 0x5231ECC7 } },
+        { orig = "North Vice Ave", name = "North Miami Avenue", hashes = { 0xF77001EA } },
+        { orig = "South Vice Ave", name = "South Miami Avenue", hashes = { 0x3ED9E4C1 } },
+        { orig = "Coral Ave", name = "Coral Way (Miracle Mile)", hashes = { 0xA0A76358 } },
+        { orig = "Seaview Blvd", name = "Las Olas Boulevard", hashes = { 0x850E7EA8 } },
+    },
+    -- Opt-in Extra Streets & Keys Bridges (set extra_streets = true if running standalone)
+    extra_streets = {
+        { orig = "Caledonia Blvd", name = "Alton Road", hashes = { 0x8BB5308F } },
+        { orig = "Oleander Blvd", name = "Flagler Street", hashes = { 0x7184426A } },
+        { orig = "Shoreline Dr", name = "Bayshore Drive", hashes = { 0x7E5CD729 } },
+        { orig = "Bayside Dr", name = "Brickell Bay Drive", hashes = { 0x63DA9F82 } },
+        { orig = "Starfish Way", name = "Star Island Drive", hashes = { 0x798A008D } },
+        { orig = "Omega Pkwy", name = "Gratigny Pkwy (SR 924)", hashes = { 0x7B65D396 } },
+        { orig = "Lento Causeway", name = "Jewfish Creek Bridge", hashes = { 0x922A1748 } },
+        { orig = "Permit Causeway", name = "Channel Two Bridge", hashes = { 0xE76541BD } },
+        { orig = "Draper Island Bridge", name = "Jolley Bridge", hashes = { 0xF4AEF558 } },
+        { orig = "Salton St", name = "NW 36th St (Doral)", hashes = { 0x7E3CC914 } },
     },
 }
 
