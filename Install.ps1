@@ -1,4 +1,4 @@
-# Install.ps1 - Installs Real South Florida v1.4.0 (312 Place/Road Labels via 1,024-slot VISE::_SET_TEXT_LABEL + 10 Native .dgtex Map Blips).
+# Install.ps1 - Installs Real South Florida v1.5.0 (312 Place/Road Labels via 1,024-slot VISE::_SET_TEXT_LABEL + Auto 10-Language i18n + 10 Native .dgtex Map Blips).
 [CmdletBinding()]
 param([string]$RunnerDir)
 $ErrorActionPreference = 'Stop'
@@ -82,7 +82,7 @@ if (-not $target) {
     if (-not $target) { throw 'Could not find vise_core.dll and plugins\vise-luau.asi in that folder. Install VISE 0.9.5+ first.' }
 }
 
-Write-Host "Installing Real South Florida v1.4.0 (312 Place/Road Labels + 10 Native .dgtex Map Blips) into: $target" -ForegroundColor Cyan
+Write-Host "Installing Real South Florida v1.5.0 (312 Place/Road Labels + Auto 10-Language i18n + 10 Native .dgtex Map Blips) into: $target" -ForegroundColor Cyan
 
 # 1. Install Luau scripts
 $scriptsDir = Join-Path $target 'scripts'
@@ -90,6 +90,7 @@ $libDir = Join-Path $scriptsDir 'lib'
 New-Item -ItemType Directory -Force -Path $scriptsDir, $libDir | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bin\scripts\real_south_florida.luau') -Destination (Join-Path $scriptsDir 'real_south_florida.luau') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bin\scripts\lib\real_south_florida_places.luau') -Destination (Join-Path $libDir 'real_south_florida_places.luau') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bin\scripts\lib\real_south_florida_i18n.luau') -Destination (Join-Path $libDir 'real_south_florida_i18n.luau') -Force
 
 # Remove legacy picture_bind PNG folder (blips now stream natively as .dgtex with 0 picture_bind slots!)
 $oldBlips = Join-Path $scriptsDir 'real_south_florida_blips'

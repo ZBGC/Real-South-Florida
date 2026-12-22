@@ -1,11 +1,12 @@
 --!strict
--- Real South Florida v1.4.0
+-- Real South Florida v1.5.0
 -- Crash-free full-length South Florida / Miami place, park, landmark, street & highway names
 -- (312 verified labels via VISE's dedicated 1,024-slot VISE::_SET_TEXT_LABEL store with automatic
--- overflow to vise.gameui.text_override) + 10 native .dgtex custom map blips (0 picture_bind slots!).
+-- overflow to vise.gameui.text_override, auto 10-language localization via LOCALIZATION::GET_CURRENT_LANGUAGE)
+-- + 10 native .dgtex custom map blips (0 picture_bind slots!).
 -- License: MIT
 
-local VERSION = "1.4.0"
+local VERSION = "1.5.0"
 local TAG = "[RealSouthFlorida] "
 
 local ok_cfg, Config = pcall(require, "real_south_florida_places")
@@ -13,6 +14,8 @@ if not ok_cfg or type(Config) ~= "table" then
     vise.log(TAG .. "ERROR: could not load scripts/lib/real_south_florida_places.luau: " .. tostring(Config))
     return
 end
+
+local ok_i18n, I18n = pcall(require, "real_south_florida_i18n")
 
 local native_hashes: { number } = {}
 local gameui_hashes: { number } = {}
@@ -44,15 +47,27 @@ local function apply_text()
 
     local enabled = (Config :: any).enabled or {}
     local categories = (Config :: any).categories or {}
+    local lang = "en"
+    if ok_i18n and type(I18n) == "table" and type((I18n :: any).detect_language) == "function" then
+        lang = (I18n :: any).detect_language((Config :: any).language)
+    end
     local seen: { [number]: boolean } = {}
     local native_count = 0
     local gameui_count = 0
     local failed_count = 0
+    local localized_count = 0
 
     for cat_name, entries in pairs(categories) do
         if enabled[cat_name] ~= false and type(entries) == "table" then
             for _, item in ipairs(entries) do
-                local new_name = item.name
+                local base_name = item.name
+                local new_name = base_name
+                if type(base_name) == "string" and lang ~= "en" and ok_i18n and type(I18n) == "table" then
+                    new_name = (I18n :: any).translate(base_name, lang)
+                    if new_name ~= base_name then
+                        localized_count += 1
+                    end
+                end
                 local hashes = item.hashes
                 if type(new_name) == "string" and #new_name > 0 and #new_name <= 255 and type(hashes) == "table" then
                     for _, h in ipairs(hashes) do
@@ -82,8 +97,8 @@ local function apply_text()
     end
 
     text_done = true
-    vise.log(string.format("%sv%s loaded: %d text label(s) overridden (%d native, %d gameui, %d failed)",
-        TAG, VERSION, native_count + gameui_count, native_count, gameui_count, failed_count))
+    vise.log(string.format("%sv%s loaded (lang=%s, %d localized): %d text label(s) overridden (%d native, %d gameui, %d failed)",
+        TAG, VERSION, lang, localized_count, native_count + gameui_count, native_count, gameui_count, failed_count))
 end
 
 vise.on_tick(function(_dt: number)

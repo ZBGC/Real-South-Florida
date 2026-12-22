@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0] - 2026-12-22
+- **Auto 10-Language Localization (`LOCALIZATION::GET_CURRENT_LANGUAGE`):**
+  - Automatically detects GTA VI's active language at startup (**English, French, Spanish, German, Portuguese, Italian, Polish, Russian, Japanese, Korean, Simplified Chinese, Traditional Chinese**) via `scripts/lib/real_south_florida_i18n.luau`.
+  - Translates geographic names (counties, keys, bays, waters, parks, bridges, terminals & major districts like *Comté de Miami-Dade*, *Cayos de Florida*, *マイアミ・デイド郡*) while keeping iconic Miami proper landmarks (*Brickell, Wynwood, Kaseya Center, E11EVEN, Club Space*) crisp!
+  - Set `Config.language = "auto"` (default) or manually override (`"en"`, `"fr"`, `"es"`, `"ja"`, etc.) in `scripts/lib/real_south_florida_places.luau`.
+
 ## v1.4.0
 - **Zero-Overflow Dual-Store Architecture + Native `.dgtex` Map Blips (`0` `gameui.text_override` slots, `0` `picture_bind` slots!):**
   - Switched text overrides to VISE 0.9.5's dedicated **`VISE::_SET_TEXT_LABEL`** store (with automatic seamless fallback to `vise.gameui.text_override`). `Install.ps1` now automatically sets `text_label_max_overrides = 1024` and `text_label_store_kib = 1024` in `vise.ini` — freeing **100%** of the shared 512-slot `vise.gameui.text_override` pool for other mods (`Homestead`, `ExtendedShops`, `VICEHUSTLING`, `bhm`, `Leonida Exchange`)!

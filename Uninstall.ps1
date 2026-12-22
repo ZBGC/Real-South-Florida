@@ -14,7 +14,7 @@ if (-not $target -or -not (Test-Path -LiteralPath $target)) {
     $target = Read-Host 'Enter your VISE / VODKA runner folder'
 }
 
-foreach ($rel in @('scripts\real_south_florida.luau', 'scripts\lib\real_south_florida_places.luau')) {
+foreach ($rel in @('scripts\real_south_florida.luau', 'scripts\lib\real_south_florida_places.luau', 'scripts\lib\real_south_florida_i18n.luau')) {
     $p = Join-Path $target $rel
     if (Test-Path -LiteralPath $p) {
         Remove-Item -LiteralPath $p -Force

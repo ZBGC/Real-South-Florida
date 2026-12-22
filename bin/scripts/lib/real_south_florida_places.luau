@@ -1,11 +1,13 @@
--- Real South Florida v1.4.0 - Place, Park, Landmark, Street & Highway Configuration
+-- Real South Florida v1.5.0 - Place, Park, Landmark, Street & Highway Configuration
 -- Edit any replacement name below or toggle any category on/off.
 -- Save this file while the game runs (or restart) to apply changes.
 -- Uses VISE's 1,024-slot VISE::_SET_TEXT_LABEL store (with automatic gameui.text_override fallback)
 -- and native .dgtex custom map blips in mods\textures\real-south-florida\blips\ (0 picture_bind slots!).
+-- Supports Auto 10-Language Localization via LOCALIZATION::GET_CURRENT_LANGUAGE (EN/FR/ES/DE/PT/IT/PL/RU/JA/KO/ZH).
 
 local Config = {}
 
+Config.language = "auto"    -- "auto" detects GTA VI's active language, or force "en", "fr", "es", "de", "pt", "it", "pl", "ru", "ja", "ko", "zh", "zh-tw"
 Config.custom_blips = true  -- Set false to keep stock GTA VI map/radar blip icons (0 text slots used!)
 
 -- Custom Real-World Miami Map & Radar Blip Icons (verified ttdb_ui.ttpf 64x64 / 128x128 keys)
