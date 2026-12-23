@@ -1,16 +1,15 @@
 --!nonstrict
--- The Big W v1.2.0 - 1:1 Wharf Fort Lauderdale waterfront venue ("The Big W" on map, "THE WHARF" in-world).
+-- The Big W v1.3.0 - waterfront bar in Fort Lauderdale.
 -- Runs on VISE 0.9.5 or newer; needs no other plugin.
--- Features: Las Olas New River waterfront default, solid walkable Astroturf deck, entrance pergola archway,
--- bartender Jaden, fluffy white Komondor dog Big Ben (give him a Bluey for a Focus Boost!), and a real
--- holdable, drinkable ([Q]), throwable ([G]) Blue Long Island Iced Tea ("Bluey").
+-- Lock on to Jaden, the bartender, and press Order, as at any bar in the game. Drinks are held, drunk and
+-- dropped with the game's own controls. Big Ben the dog likes a Bluey. The radio on the bar is a game station.
 -- License: MIT
 --
 -- Natives are called from vise.on_tick only. Menu buttons just leave a request for the next tick.
--- Everything the script makes (props, food trucks, people, Big Ben, blip, prompts, music, camera sway) is
+-- Everything the script makes (props, food trucks, people, Big Ben, blip, prompts, radio, camera sway) is
 -- removed again when you leave, when the script reloads and when it unloads.
 
-local VERSION = "1.2.0"
+local VERSION = "1.3.0"
 local TAG = "[TheBigW] "
 
 local ok_cfg, Config = pcall(require, "big_w_config")
@@ -27,7 +26,7 @@ local ok_ui, GameUI = pcall(require, "game_ui")
 local ok_npc, NpcDirector = pcall(require, "npc_director")
 local ok_nav, WorldNav = pcall(require, "world_nav")
 
-local DECK_TOP = 0.02            -- the deck's walking surface above the ground
+local DECK_TOP = 0.46            -- the deck's walking surface above the highest ground under it, clear of the grass
 local DRUNK_SHAKE = 0x38208C89
 local WALLET = 0x96F2DE61
 local HAND_BONE = 28422
@@ -312,11 +311,6 @@ local truck = nil
 local truck_wait = nil
 local prompts = {}
 local big_ben = nil              -- { ped, dict, clip, mood_until } fluffy white Komondor dog!
-local big_ben_prompt = nil       -- live prompt next to Big Ben ("Give Big Ben a Bluey" / "Pet Big Ben")
-local big_ben_prompt_bluey = false
-local serving = nil              -- the order animation currently playing
-local hand_drink = nil           -- { item, model, glass, sips, cooldown } held, drinkable ([Q]) & throwable ([G])!
-local thrown_glasses = {}        -- { h, age } thrown glasses flying in physics before cleanup
 
 local function set_state(s)
     state = s
@@ -420,7 +414,7 @@ local function enqueue_item(item, own_bar)
     end
     local x, y = to_world(item.x, item.y)
     local on_deck = item.on_deck or math.abs(item.x) < 11.1 and item.y > -4.5 and item.y < 11.25
-    local base = floor_z
+    local base = floor_z + DECK_TOP - 0.02     -- the deck model's own surface sits 2 cm above its layout height
     if item.model ~= "bigw_deck" then
         base = on_deck and floor_z + DECK_TOP or ground_at(x, y)
     end
@@ -542,7 +536,43 @@ end
 
 -- ------------------------------------------------------------------ people
 
-local people = {}                -- { ped, dict, clips, at, wait, glass, seated }
+local people = {}                -- { ped, tag, dict, clips, at, wait, glass, seated }
+
+-- While you are at the bar, the name the game shows for its bartenders reads "Jaden".
+local BARTENDER_LABELS = { 0x5E83DE48, 0x85D5545C, 0xCE2E650D }
+local jaden_labels = {}          -- label -> true once its words are ours
+local jaden = nil
+
+local function set_words(label, words)
+    local b = buffer.create(#words + 1)
+    buffer.writestring(b, 0, words)
+    return N("VISE::_SET_TEXT_LABEL", "u32,buf->b", label, b) == true
+end
+
+local function name_jaden(ped, model)
+    jaden = ped
+    local want = { BARTENDER_LABELS[1], BARTENDER_LABELS[2], BARTENDER_LABELS[3] }
+    want[#want + 1] = N("PLAYER::_GET_STANDARD_NAME_HASH_FOR_PED_MODEL", "u64->u32", model_key(model))
+    local kind = buffer.create(16)
+    want[#want + 1] = N("PLAYER::GET_DISCOVERABLE_NAME_HASH_AND_TYPE_FOR_ENTITY", "h,buf->u32", ped, kind)
+    local done = {}
+    for i = 1, 5 do
+        local label = want[i]
+        if type(label) == "number" and label ~= 0 and not jaden_labels[label] and set_words(label, "Jaden") then
+            jaden_labels[label] = true
+            done[#done + 1] = string.format("%08X", label)
+        end
+    end
+    vise.log(TAG .. "Jaden is behind the bar (" .. model .. "), name labels: " .. table.concat(done, " "))
+end
+
+local function unname_jaden()
+    for label in pairs(jaden_labels) do
+        N("VISE::_CLEAR_TEXT_LABEL", "u32->b", label)
+    end
+    jaden_labels = {}
+    jaden = nil
+end
 
 local function take_glass(p)
     if p.glass then
@@ -575,8 +605,11 @@ local function hire(list, i, spec, tag)
             if spec.seated then
                 N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", ped, true)
             end
-            local p = { ped = ped, dict = spec.dict, clips = spec.clips, at = 0, wait = 0.25 + #people * 0.25, seated = spec.seated == true }
+            local p = { ped = ped, tag = tag, dict = spec.dict, clips = spec.clips, at = 0, wait = 0.25 + #people * 0.25, seated = spec.seated == true }
             people[#people + 1] = p
+            if tag == "jaden_bartender" then
+                name_jaden(ped, name)
+            end
             if spec.glass and models[spec.glass] == "ready" then
                 hand_glass(ped, spec.glass, x, y, floor_z + 2.2, function(h)
                     if crew ~= mine then
@@ -669,6 +702,7 @@ local function close_people()
     crew = nil
     people = {}
     big_ben = nil
+    unname_jaden()
 end
 
 local function tick_people(dt)
@@ -814,74 +848,146 @@ local function tick_truck(dt)
     end
 end
 
--- ------------------------------------------------------------------ music
+-- ------------------------------------------------------------------ the radio on the bar
+-- A radio that plays one of the game's own stations. If this game version gives the radio prop no sound, the
+-- radio of a hidden, parked van behind the bar plays instead.
 
-local music = { id = nil, track = 0, own = nil, wait = 0.0 }
+local RADIO_PROPS = { "prop_am_radio_01a", "prop_am_stereo_01a", "prop_am_speaker_portable_01a" }
+local STATIONS = { 0x612945DC, 0xAD4FAC9C }      -- stations the game itself puts on in parked cars
+local radio = { h = nil, van = nil, at = 0, model = nil, wait = 0.0, tries = 0, set = false, off = false }
+
+local function radio_on(h)
+    return exists(h) and N("AUDIO::_GET_ENTITY_RADIO_IS_ON", "h,i32->b", h, 0) == true
+end
+
+local function tune(h)
+    local mine = N("AUDIO::_GET_PLAYER_RADIO_STATION_HASH", "->u32")
+    local station = Config.radio_station
+    if type(station) ~= "number" then
+        station = STATIONS[1]
+        if type(mine) == "number" and mine ~= 0 then      -- the station you listened to last
+            station = mine
+        end
+    end
+    N("AUDIO::_CHANGE_ENTITY_RADIO_STATION", "h,u32,i32,i32->", h, station, 0, 0)
+    N("AUDIO::_TURN_ENTITY_RADIO_ON", "h,i32->", h, 0)
+    N("AUDIO::_SET_ENTITY_RADIO_VOLUME", "h,f32,i32->", h, clamp(opt.volume, 0, 1) + 0.0, 0)
+end
+
+local function stop_radio(gone)
+    for _, h in ipairs({ radio.h or false, radio.van or false }) do
+        if h and exists(h) then
+            N("AUDIO::_TURN_ENTITY_RADIO_OFF", "h,i32->", h, 0)
+        end
+    end
+    if gone then
+        if radio.van and exists(radio.van) then
+            N("ENTITY::DELETE_ENTITY", "buf->", buffer.fromstring(radio.van))
+        end
+        radio = { h = nil, van = nil, at = 0, model = nil, wait = 0.0, tries = 0, set = false, off = false }
+    end
+end
+
+local function place_radio()
+    if radio.model == nil then
+        radio.at = radio.at + 1
+        local name = RADIO_PROPS[radio.at]
+        if name == nil then
+            return
+        end
+        if ask_model(name) then
+            radio.model = name
+        end
+        return
+    end
+    if radio.asked or not model_ready(radio.model) then
+        return
+    end
+    radio.asked = true
+    local mine = radio
+    local x, y = to_world(-2.35, -0.15)
+    place_object({ model = radio.model, x = x, y = y, z = floor_z + DECK_TOP + 1.12, heading = place.h + pi, done = function(h)
+        if radio == mine then
+            radio.h = h
+        end
+    end })
+end
+
+local function place_van()
+    local name = Layout.truck.model
+    if radio.van_s == nil then
+        radio.van_s = 0
+        ask_model(name)
+    end
+    local x, y = to_world(0.0, -2.6)
+    local z = floor_z - 1.5
+    if not radio.van_made then
+        if model_ready(name) then
+            radio.van_made = true
+            N("VISE::_CREATE_VEHICLE", "u64,v3,f32->i32", model_key(name), x, y, z, place.h)
+        end
+        return
+    end
+    local v = N("VEHICLE::GET_CLOSEST_VEHICLE", "v3,f32,u64,i32->h", x, y, z, 5.0, model_key(name), 70)
+    if exists(v) and v ~= truck then
+        radio.van = v
+        N("ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", v, false, false, false)
+        N("ENTITY::SET_ENTITY_COORDS_NO_OFFSET", "h,v3,b,b,b,f32->", v, x, y, z, false, false, false, 0.0)
+        N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", v, true)
+        N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", v, false)
+        N("VEHICLE::SET_VEHICLE_DOORS_LOCKED", "h,i32->", v, 2)
+        N("VEHICLE::SET_VEHICLE_ENGINE_ON", "h,b,b,b->", v, true, true, false)
+    end
+end
+
+local function tick_radio(dt)
+    radio.wait = radio.wait - dt
+    if radio.wait > 0 then
+        return
+    end
+    radio.wait = 1.0
+    if not opt.music then
+        if not radio.off then
+            radio.off = true
+            stop_radio(false)
+        end
+        return
+    end
+    radio.off = false
+    local h = radio.van or radio.h
+    if h == nil then
+        if radio.at <= #RADIO_PROPS then
+            place_radio()
+        end
+        return
+    end
+    if radio_on(h) then
+        if not radio.set then
+            radio.set = true
+            vise.log(TAG .. "radio: on (" .. (radio.van and "the van behind the bar" or tostring(radio.model)) .. ")")
+        end
+        return
+    end
+    radio.tries = radio.tries + 1
+    if radio.tries <= 5 or radio.van then
+        if radio.tries <= 12 then
+            tune(h)
+        end
+    elseif not radio.set then
+        if radio.tries == 6 then
+            vise.log(TAG .. "radio: the radio prop stays silent; using the van behind the bar")
+        end
+        if radio.tries < 40 then
+            place_van()
+            if radio.van then
+                radio.tries = 0
+            end
+        end
+    end
+end
 
 local function has_audio()
     return type(vise.audio) == "table" and type(vise.audio.play_at) == "function"
-end
-
-local function stop_music()
-    if music.id then
-        pcall(vise.audio.stop, music.id)
-    end
-    music.id = nil
-end
-
-local function start_track(file)
-    local x, y = to_world(0, 0.5)
-    local ok, id = pcall(vise.audio.play_at, file, x, y, floor_z + 2.4, { near = 7.0, far = Config.music_reach or 55.0, volume = clamp(opt.volume, 0, 1) })
-    if ok and type(id) == "number" and id > 0 then
-        music.id = id
-        return true
-    end
-    return false
-end
-
-local function tick_music(dt)
-    if not has_audio() then
-        return
-    end
-    if not opt.music or me.dist > (Config.music_reach or 55.0) + 15.0 then
-        stop_music()
-        return
-    end
-    local cx, cy, cz = N("CAMERA::GET_GAMEPLAY_CAM_COORD", "->v3")
-    local _, _, yaw = N("CAMERA::GET_GAMEPLAY_CAM_ROT", "i32->v3", 2)
-    if type(cz) == "number" and type(yaw) == "number" then
-        pcall(vise.audio.listener, cx, cy, cz, yaw)
-    end
-    music.wait = music.wait - dt
-    if music.wait > 0 then
-        return
-    end
-    music.wait = 0.1
-    if music.id then
-        local ok, on = pcall(vise.audio.playing, music.id)
-        if ok and on == true then
-            return
-        end
-        music.id = nil
-    end
-    if music.own ~= false then
-        for _ = 1, 2 do                      -- the next track, or track 1 after the last
-            music.track = music.track + 1
-            if music.track <= 40 and start_track(string.format("big_w/music/track%02d.wav", music.track)) then
-                music.own = true
-                return
-            end
-            if music.track == 1 then
-                music.own = false            -- no tracks of the player's own
-                break
-            end
-            music.track = 0
-        end
-    end
-    if not start_track("big_w/patio_loop.wav") then
-        music.wait = 10.0
-        log_once("loop", "music: scripts/big_w/patio_loop.wav did not play")
-    end
 end
 
 local function sound(file, volume)
@@ -995,9 +1101,6 @@ end
 
 -- ------------------------------------------------------------------ orders
 
-local DRINK_DICT = "scripted@non_interactive_events@bartender@take_shot@customer"
-local DRINK_CLIP = "action_ped_01"
-local today = { orders = 0, blueys = 0 }
 
 local function heal(amount)
     local hp = N("ENTITY::GET_ENTITY_HEALTH", "h->i32", me.ped)
@@ -1023,43 +1126,86 @@ local function pay(price)
     return type(left) == "number" and left >= 0
 end
 
-local function drop_hand_drink()
-    if hand_drink then
-        if hand_drink.glass then
-            delete_object(hand_drink.glass, true)
+-- What you hold is one of the game's own drinks, started the way the game's scripts start it: the game shows its
+-- own Drink and Drop buttons and plays its own moves. For the bar's cocktails the bottle it puts in your hand is
+-- hidden and the right glass sits in its place.
+local BOTTLE = 0x9A004546        -- the game's beer bottle
+local FOODS = { 0x6DBAEA0E, 0x342C6FB4, 0x368F81F6, 0xB8399391 }      -- empanada, hot dog, sandwich, donut
+local WAYS = { 0x8F4C46D5, 0xDD04D187, 0 }        -- how it is taken: bottle, can, the item's own
+local held = nil                 -- { item, id, way, phase, s, model, glass, prop }
+local leftovers = {}             -- glasses you dropped: { h, prop, s }
+
+local function holding(ped)
+    return N("TASK::IS_PED_RUNNING_TASK_ITEM_INTERACTION", "h,i32->b", ped, 0) == true
+end
+
+local function item_spec(id, way)
+    local b = buffer.create(0x60)
+    buffer.writeu32(b, 0x00, id)
+    buffer.writei32(b, 0x08, -1)
+    buffer.writeu32(b, 0x0C, way)
+    buffer.writei32(b, 0x14, -1)
+    buffer.writef32(b, 0x2C, -1.0)
+    buffer.writei32(b, 0x30, 2)
+    buffer.writei32(b, 0x34, 1)
+    for _, at in ipairs({ 0x3B, 0x3C, 0x3E, 0x3F, 0x40 }) do
+        buffer.writeu8(b, at, 1)
+    end
+    return b
+end
+
+local function begin_item(h)
+    while h.way < #WAYS do
+        h.way = h.way + 1
+        local b = item_spec(h.id, WAYS[h.way])
+        if N("TASK::CAN_START_ITEM_INTERACTION", "h,buf->b", me.ped, b) ~= false then
+            N("TASK::_START_ITEM_INTERACTION", "h,buf->b", me.ped, b)
+            h.s = 0.0
+            return true
         end
-        hand_drink = nil
+    end
+    return false
+end
+
+local function leave_glass(h)
+    if h.glass then
+        if h.prop and exists(h.prop) and exists(h.glass) then
+            leftovers[#leftovers + 1] = { h = h.glass, prop = h.prop, s = 0.0 }
+        else
+            delete_object(h.glass, true)
+        end
+        h.glass = nil
     end
 end
 
-local function drop_glass()
-    if serving and serving.glass then
-        delete_object(serving.glass, true)
-        serving.glass = nil
-    end
-end
-
-local function stop_serving()
-    if not serving then
+local function drop_held(now)
+    if not held then
         return
     end
-    if serving.playing and me.ped then
-        N("TASK::STOP_ANIM_TASK", "h,u32,u32,f32->", me.ped, key32(DRINK_DICT), key32(DRINK_CLIP), 0.25)
+    local h = held
+    held = nil
+    if h.label then
+        N("VISE::_CLEAR_TEXT_LABEL", "u32->b", h.label)
     end
-    drop_glass()
-    serving = nil
+    if now and me.ped and holding(me.ped) then
+        N("TASK::_TASK_CLEAR_ITEM_INTERACTION", "h,i32,i32,i32->b", me.ped, 1, 1, 0)
+    end
+    if now and h.glass then
+        delete_object(h.glass, true)
+        h.glass = nil
+    end
+    leave_glass(h)
 end
 
-local function bring_glass(order)
-    local item = order.item
-    local name = item.prop
-    if name and not (ask_model(name)) then
-        name = item.fallback
-        if name and not ask_model(name) then
-            name = nil
+local function tick_leftovers(dt, all)
+    for i = #leftovers, 1, -1 do
+        local g = leftovers[i]
+        g.s = g.s + dt
+        if all or g.s > 12.0 or not exists(g.prop) or not exists(g.h) then
+            delete_object(g.h, true)
+            table.remove(leftovers, i)
         end
     end
-    order.model = name
 end
 
 local function boost_focus(amount)
@@ -1075,274 +1221,152 @@ local function boost_focus(amount)
     return false
 end
 
-local function clean_thrown_glasses(all)
-    for i = #thrown_glasses, 1, -1 do
-        local g = thrown_glasses[i]
-        if all or g.age > 5.0 or not exists(g.h) then
-            delete_object(g.h, false)
-            table.remove(thrown_glasses, i)
-        end
-    end
+local function holding_bluey()
+    return held ~= nil and held.item.name == "Bluey"
 end
 
 local function interact_big_ben()
     if not me.ped then
         return
     end
-    if hand_drink and hand_drink.item and hand_drink.item.name == "Bluey" then
-        drop_hand_drink()
+    local ben = big_ben and exists(big_ben.ped) and big_ben or nil
+    if holding_bluey() then
+        drop_held(true)
         sound("drink.wav", 0.95)
-        if big_ben and exists(big_ben.ped) then
-            big_ben.mood_until = 4.0
-            if big_ben.drink_dict and dict_ready(big_ben.drink_dict) then
-                play_anim(big_ben.ped, big_ben.drink_dict, big_ben.drink_clip, PLAY_ONCE)
+        if ben then
+            ben.mood_until = 4.0
+            if ben.drink_dict and dict_ready(ben.drink_dict) then
+                play_anim(ben.ped, ben.drink_dict, ben.drink_clip, PLAY_ONCE)
             end
         end
         boost_focus(0.35)
         heal(35)
-        notify("Big Ben", "Big Ben happily laps up your Bluey! Focus meter boosted (+35%).", 5)
-    else
-        if big_ben and exists(big_ben.ped) then
-            big_ben.mood_until = 3.0
-            if big_ben.bark_dict and dict_ready(big_ben.bark_dict) then
-                play_anim(big_ben.ped, big_ben.bark_dict, big_ben.bark_clip, PLAY_ONCE)
-            end
+    elseif ben then
+        ben.mood_until = 3.0
+        if ben.bark_dict and dict_ready(ben.bark_dict) then
+            play_anim(ben.ped, ben.bark_dict, ben.bark_clip, PLAY_ONCE)
         end
-        notify("Big Ben", "Big Ben loves the pets! Bring him a Bluey from Jaden for a Focus Boost.", 5)
     end
 end
 
-local function finish_order(order)
-    local item = order.item
+local function enjoyed(item)
     heal(item.heal or 0)
     if (item.alcohol or 0) > 0 then
         tipsy.level = math.min(tipsy.level + item.alcohol, (Config.tipsy_full or 6.0) + 1.0)
     elseif (item.alcohol or 0) < 0 then
         tipsy.level = math.max(0.0, tipsy.level + item.alcohol)
     end
-    today.orders = today.orders + 1
-    if item.name == "Bluey" then
-        today.blueys = today.blueys + 1
-        if today.blueys == 3 then
-            notify("Jaden at The Wharf", "Three Blueys! Jaden slides you an ice water on the house.", 6)
-        end
-    end
-end
-
-local function throw_hand_drink()
-    if not hand_drink or not hand_drink.glass or not exists(hand_drink.glass) or not me.ped then
-        drop_hand_drink()
-        return
-    end
-    local h = hand_drink.glass
-    local name = hand_drink.item.name
-    hand_drink = nil
-    -- Detach glass & launch it along the player's camera aim with real 3D physics!
-    N("ENTITY::DETACH_ENTITY", "h,b,b->", h, true, true)
-    N("ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", h, true, true, false)
-    N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", h, false)
-    N("ENTITY::SET_ENTITY_DYNAMIC", "h,b->", h, true)
-    local rx, _, rz = N("CAMERA::GET_GAMEPLAY_CAM_ROT", "i32->v3", 2)
-    local fx, fy, fz = 0.0, 1.0, 0.25
-    if type(rx) == "number" and type(rz) == "number" then
-        fx = -sin(rz) * cos(rx)
-        fy = cos(rz) * cos(rx)
-        fz = sin(rx) + 0.28
-    else
-        local hd = N("ENTITY::GET_ENTITY_HEADING", "h->f32", me.ped) or 0.0
-        fx, fy, fz = -sin(hd), cos(hd), 0.30
-    end
-    local speed = 13.5
-    N("ENTITY::SET_ENTITY_VELOCITY", "h,v3->", h, fx * speed, fy * speed, fz * speed + 2.2)
-    thrown_glasses[#thrown_glasses + 1] = { h = h, age = 0.0 }
-    sound("drink.wav", 0.55)
-    notify("The Wharf", "Tossed your " .. name .. "!", 3)
-end
-
-local function sip_hand_drink()
-    if not hand_drink or serving or not me.ped or player_vehicle() then
-        return
-    end
-    local hd = hand_drink
-    if (hd.cooldown or 0) > 0 then
-        return
-    end
-    hd.cooldown = 1.6
-    hd.sips = hd.sips - 1
-    sound("drink.wav", 0.9)
-    if dict_ready(DRINK_DICT) then
-        play_anim(me.ped, DRINK_DICT, DRINK_CLIP, PLAY_ONCE)
-    end
-    heal(math.max(10, floor((hd.item.heal or 30) * 0.35)))
-    if (hd.item.alcohol or 0) > 0 then
-        tipsy.level = math.min(tipsy.level + hd.item.alcohol * 0.45, (Config.tipsy_full or 6.0) + 1.0)
-    elseif (hd.item.alcohol or 0) < 0 then
-        tipsy.level = math.max(0.0, tipsy.level + hd.item.alcohol * 0.5)
-    end
-    if hd.sips <= 0 then
-        notify("The Wharf", "Finished your " .. hd.item.name .. ".", 4)
-        drop_hand_drink()
-    else
-        notify("The Wharf", hd.item.name .. " (" .. tostring(hd.sips) .. " sips left). [Q] Drink  •  [G] Throw", 3)
-    end
 end
 
 local function take_order(index)
     local item = Config.menu[index]
-    if item == nil or serving or not me.ped then
+    if item == nil or not me.ped or player_vehicle() or not pay(item.price or 0) then
         return
     end
-    if not pay(item.price or 0) then
-        notify("Jaden at The Wharf", "Card declined. You need $" .. tostring(item.price) .. " for the " .. item.name .. ".", 5)
-        return
-    end
+    drop_held(true)
+    local h = { item = item, way = 0, s = 0.0, phase = "ask" }
     if item.kind == "drink" then
-        drop_hand_drink()
-    end
-    serving = { item = item, s = 0.0 }
-    if item.kind == "drink" then
-        bring_glass(serving)
-        dict_ready(DRINK_DICT)
-    end
-end
-
-local function tick_hand_drink(dt)
-    for i = #thrown_glasses, 1, -1 do
-        local g = thrown_glasses[i]
-        g.age = g.age + dt
-    end
-    clean_thrown_glasses(false)
-
-    -- Keep Big Ben's prompt label synchronized with whether you're holding a Bluey!
-    local holding_bluey = hand_drink ~= nil and hand_drink.item ~= nil and hand_drink.item.name == "Bluey"
-    if big_ben_prompt and big_ben_prompt_bluey ~= holding_bluey then
-        big_ben_prompt_bluey = holding_bluey
-        pcall(function()
-            big_ben_prompt:set_text(holding_bluey and "Give Big Ben your Bluey (Focus Boost)" or "Pet Big Ben")
-        end)
-    end
-
-    if not hand_drink then
-        return
-    end
-    if (hand_drink.cooldown or 0) > 0 then
-        hand_drink.cooldown = math.max(0.0, hand_drink.cooldown - dt)
-    end
-    if not me.ped or N("PED::IS_PED_DEAD_OR_DYING", "h,b->b", me.ped, true) == true or player_vehicle() then
-        drop_hand_drink()
-        return
-    end
-    if hand_drink.glass and not exists(hand_drink.glass) then
-        hand_drink = nil
-        return
-    end
-    -- Direct in-world gameplay controls (NO VISE menu needed!):
-    --   [Q] / LB = Sip your drink    [G] / RB = Throw the glass    [X] = Put down
-    local inp = vise.input
-    if type(inp) == "table" and not (ok_ui and type(GameUI.is_menu_open) == "function" and GameUI.is_menu_open()) then
-        if (type(inp.just_pressed) == "function" and inp.just_pressed("Q"))
-            or (type(inp.pad_just_pressed) == "function" and inp.pad_just_pressed("LB")) then
-            sip_hand_drink()
-        elseif (type(inp.just_pressed) == "function" and inp.just_pressed("G"))
-            or (type(inp.pad_just_pressed) == "function" and inp.pad_just_pressed("RB")) then
-            throw_hand_drink()
-        elseif type(inp.just_pressed) == "function" and inp.just_pressed("X") then
-            notify("The Wharf", "Put down your " .. hand_drink.item.name .. ".", 3)
-            drop_hand_drink()
+        h.id = BOTTLE
+        for _, name in ipairs({ item.prop or "", item.fallback or "" }) do
+            if h.model == nil and name ~= "" and ask_model(name) then
+                h.model = name
+            end
         end
+        if set_words(BOTTLE, item.name) then      -- the game's own buttons and item name read as what you ordered
+            h.label = BOTTLE
+        end
+    else
+        h.id = item.item or FOODS[1]
     end
+    held = h
 end
 
 local function tick_order(dt)
-    tick_hand_drink(dt)
-    local o = serving
-    if not o then
+    tick_leftovers(dt, false)
+    local h = held
+    if not h then
         return
     end
-    o.s = o.s + dt
+    h.s = h.s + dt
     if not me.ped or N("PED::IS_PED_DEAD_OR_DYING", "h,b->b", me.ped, true) == true then
-        stop_serving()
+        drop_held(true)
         return
     end
-    if o.item.kind ~= "drink" then
-        if not o.sounded then
-            o.sounded = true
-            sound("eat.wav", 0.8)
+    if h.phase == "ask" then
+        if h.model == nil or model_ready(h.model) or h.s > 4.0 then
+            h.phase = "start"
+            if not begin_item(h) then
+                h.phase = "plain"
+            end
         end
-        if o.s > 1.6 then
-            finish_order(o)
-            notify(o.item.name, (o.item.note or "") .. ". Health restored.", 4)
-            serving = nil
+    elseif h.phase == "start" then
+        if holding(me.ped) then
+            h.phase, h.s, h.look = "held", 0.0, 0.0
+            log_once("held_" .. h.way, string.format("%s is in your hand as a game item (way %d)", h.item.name, h.way))
+        elseif h.s > 1.2 and not begin_item(h) then
+            h.phase = "plain"
         end
-        return
-    end
-    if not o.started then
-        local ready = o.model == nil or model_ready(o.model)
-        if not ready and o.s < 4.0 then
+    elseif h.phase == "held" then
+        if not holding(me.ped) then
+            if h.s > 3.0 then
+                enjoyed(h.item)
+            end
+            drop_held(false)
             return
         end
-        o.started, o.s = true, 0.0
-        sound("drink.wav", 0.85)
-        -- Hand the Bluey (or Wharf cocktail) straight into your right hand so you carry, sip ([Q]), throw ([G]), or share with Big Ben!
-        if not player_vehicle() then
-            if o.model and model_ready(o.model) then
-                hand_glass(me.ped, o.model, me.x, me.y, me.z + 1.2, function(h)
-                    if serving == o then
-                        o.glass = h
-                    elseif hand_drink and hand_drink.order == o then
-                        hand_drink.glass = h
-                    else
-                        return false
-                    end
-                end, true)
+        h.look = h.look - dt
+        if h.look <= 0 and h.model and model_ready(h.model) then
+            h.look = 0.25
+            local prop = N("TASK::_GET_ITEM_INTERACTION_PROP_ENTITY", "h,i32->h", me.ped, 0)
+            if exists(prop) then
+                h.prop = prop
+                N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", prop, false)
+                if not h.glass and not h.asked then
+                    h.asked = true
+                    table.insert(glasses, 1, { model = h.model, x = me.x, y = me.y, z = me.z + 1.4, radius = 0.8, carried = true, done = function(g)
+                        if held ~= h or not exists(h.prop) then
+                            delete_object(g)
+                            return
+                        end
+                        h.glass = g
+                        N("ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->", g, h.prop, -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false, false, false, false, 2)
+                    end })
+                end
             end
         end
-        return
-    end
-    if o.s > 0.35 then
-        today.orders = today.orders + 1
-        if o.item.name == "Bluey" then
-            today.blueys = today.blueys + 1
-        end
-        local third = o.item.name == "Bluey" and today.blueys == 3
-        if not player_vehicle() and (o.glass or o.model) then
-            hand_drink = { item = o.item, model = o.model, glass = o.glass, sips = 4, cooldown = 0.25, order = o }
-            o.glass = nil
-            if third then
-                notify("Jaden at The Wharf", "Your third Bluey! Jaden says the ice water is on the house. [Q] Drink  •  [G] Throw  •  [X] Put Down", 7)
-            elseif o.item.name == "Bluey" then
-                notify("Jaden at The Wharf", "Jaden slides you a cold Bluey! [Q] Drink  •  [G] Throw  •  [X] Put Down  •  Give to Big Ben for Focus Boost", 7)
-            else
-                notify("Jaden at The Wharf", "Jaden hands you a " .. o.item.name .. ". [Q] Drink  •  [G] Throw  •  [X] Put Down", 6)
-            end
-        else
-            finish_order(o)
-            drop_glass()
-        end
-        serving = nil
+    else
+        -- This game version would not hand it over: have it on the spot.
+        log_once("plain", "the game did not accept the held item; it is eaten or drunk on the spot")
+        sound(h.item.kind == "drink" and "drink.wav" or "eat.wav", 0.8)
+        enjoyed(h.item)
+        drop_held(true)
     end
 end
 
 local wanted_order = nil
 local asked = {}                 -- requests from prompts & VISE menu, handled on the next tick
+local food_menu = false
 
-local function open_menu()
-    if not ok_ui or serving then
+local function open_menu(food)
+    if not ok_ui then
         return
     end
-    local rows = {}
+    local rows, index = {}, {}
+    local cash = Config.charge_money == true and N("VISE::_ADD_CASH", "u32,i64->i64", WALLET, 0) or nil
     for i, item in ipairs(Config.menu) do
-        if i <= 12 then
-            local text = item.name .. " - " .. (item.note or "")
-            if Config.charge_money == true and (item.price or 0) > 0 then
-                text = text .. "  $" .. item.price
+        if #rows < 12 and (item.kind ~= "drink") == (food == true) then
+            local text = item.name
+            local price = Config.charge_money == true and item.price or 0
+            if price > 0 then
+                text = text .. "   $" .. price
             end
-            rows[i] = text
+            rows[#rows + 1] = { text = text, enabled = not (type(cash) == "number" and cash >= 0 and cash < price) }
+            index[#rows] = i
         end
     end
     local ok, shown, why = pcall(GameUI.menu, rows, {
-        on_select = function(index)
-            wanted_order = index
+        on_select = function(row)
+            wanted_order = index[row]
         end,
     })
     if not ok or shown ~= true then
@@ -1350,37 +1374,118 @@ local function open_menu()
     end
 end
 
-local function open_prompts()
-    if not ok_ui or #prompts > 0 then
+-- The game's own lock-on button (as its bartenders have): shown only while you are locked on to them.
+local ORDER_LABEL = 0x747EA558   -- the game's own word "Order"
+local LOCKON_Y = 0x09A92B8B      -- input_interact_lockon_y
+local lock = { id = nil, words = nil, shown = nil, bad = 0, again = 0.0 }
+
+local function lock_drop()
+    if lock.id then
+        N("HUD::_UI_PROMPT_DELETE", "i32->", lock.id)
+    end
+    lock.id, lock.words, lock.shown = nil, nil, nil
+end
+
+local function lock_show(words)
+    if lock.id and (lock.words ~= words or N("HUD::_UI_PROMPT_IS_VALID", "i32->b", lock.id) ~= true) then
+        lock_drop()
+    end
+    if not lock.id then
+        if lock.bad > 3 then
+            return
+        end
+        local label = words
+        if type(words) == "string" then
+            label = key32("INTERACT_GREET")
+            if not set_words(label, words) then
+                label = ORDER_LABEL
+            end
+        end
+        local id = N("HUD::_UI_PROMPT_REGISTER_BEGIN", "->i32")
+        if type(id) == "number" and id ~= 0 then
+            N("HUD::_UI_PROMPT_SET_CONTROL_ACTION", "i32,u32->i32", id, LOCKON_Y)
+            N("HUD::UI_PROMPT_SET_TEXT", "i32,u32->", id, label)
+            N("HUD::_UI_PROMPT_SET_STANDARD_MODE", "i32,i32->", id, 1)
+            for _, a in ipairs({ 14, 17, 18 }) do
+                N("HUD::_UI_PROMPT_SET_ATTRIBUTE", "i32,i32,b->", id, a, true)
+            end
+            N("HUD::_UI_PROMPT_END_REGISTRATION", "i32->", id)
+            lock.id, lock.words, lock.bad = id, words, 0
+        else
+            lock.bad = lock.bad + 1
+            log_once("lock", "the lock-on button could not be made")
+        end
+        if type(words) == "string" then
+            N("VISE::_CLEAR_TEXT_LABEL", "u32->b", key32("INTERACT_GREET"))
+        end
+    end
+    if lock.id and lock.shown ~= true then
+        N("HUD::_UI_PROMPT_SET_VISIBLE", "i32,b->", lock.id, true)
+        N("HUD::_UI_PROMPT_SET_ENABLED", "i32,b->", lock.id, true)
+        lock.shown = true
+    end
+end
+
+local function lock_hide()
+    if lock.id and lock.shown ~= false then
+        N("HUD::_UI_PROMPT_SET_VISIBLE", "i32,b->", lock.id, false)
+        N("HUD::_UI_PROMPT_SET_ENABLED", "i32,b->", lock.id, false)
+        lock.shown = false
+    end
+end
+
+local function locked_on()
+    local out = buffer.create(16)
+    if N("PLAYER::GET_PLAYER_INTERACTION_TARGET_ENTITY", "i32,buf,i32,b->b", 0, out, 0, true) ~= true then
+        return nil
+    end
+    return buffer.tostring(out)
+end
+
+local function tick_lock(dt)
+    lock.again = lock.again - dt
+    if state ~= "open" or not me.ped or player_vehicle() or (GameUI.is_menu_open and GameUI.is_menu_open()) then
+        lock_hide()
         return
     end
-    local spots = { { 0.0, 1.0, 1.25, "Order from Jaden at The Wharf", open_menu } }
-    if opt.truck then
-        local tp = Layout.truck_prompt or { x = Layout.truck.x + 2.4, y = Layout.truck.y, z = 1.4 }
-        spots[#spots + 1] = { tp.x, tp.y, tp.z, "Order from the Wharf Food Trucks", open_menu }
+    local who = locked_on()
+    local act = nil
+    if who ~= nil and jaden ~= nil and who == jaden then
+        lock_show(ORDER_LABEL)
+        act = "order"
+    elseif who ~= nil and big_ben and who == big_ben.ped then
+        lock_show(holding_bluey() and "Give Bluey" or "Pet")
+        act = "dog"
+    else
+        lock_hide()
+        return
     end
-    for _, s in ipairs(spots) do
-        local x, y = to_world(s[1], s[2])
-        local ok, handle, why = pcall(GameUI.prompt, { at = { x = x, y = y, z = floor_z + s[3] }, text = s[4], on_press = s[5] })
-        if ok and handle ~= nil then
-            prompts[#prompts + 1] = handle
+    if lock.id and lock.again <= 0 and N("HUD::_UI_PROMPT_IS_JUST_PRESSED", "i32->b", lock.id) == true then
+        lock.again = 0.6
+        if act == "order" then
+            food_menu = false
+            asked.menu = true
         else
-            log_once("prompt", "the order prompt could not be made: " .. tostring(ok and why or handle))
+            asked.big_ben = true
         end
     end
-    -- Dedicated Big Ben prompt right beside the fluffy Komondor on the Astroturf!
-    if opt.guests and Layout.dog then
-        local dx, dy = to_world(Layout.dog.x, Layout.dog.y)
-        local has_b = hand_drink ~= nil and hand_drink.item ~= nil and hand_drink.item.name == "Bluey"
-        local label = has_b and "Give Big Ben your Bluey (Focus Boost)" or "Pet Big Ben"
-        local ok, handle = pcall(GameUI.prompt, { at = { x = dx, y = dy, z = floor_z + DECK_TOP + 0.72 }, text = label, on_press = function()
-            asked.big_ben = true
-        end })
-        if ok and handle ~= nil then
-            big_ben_prompt = handle
-            big_ben_prompt_bluey = has_b
-            prompts[#prompts + 1] = handle
-        end
+end
+
+-- The food trucks have nobody to lock on to, so they keep the game's walk-up button.
+local function open_prompts()
+    if not ok_ui or #prompts > 0 or not opt.truck then
+        return
+    end
+    local tp = Layout.truck_prompt or { x = Layout.truck.x + 2.4, y = Layout.truck.y, z = 1.4 }
+    local x, y = to_world(tp.x, tp.y)
+    local ok, handle, why = pcall(GameUI.prompt, { at = { x = x, y = y, z = floor_z + DECK_TOP + tp.z }, text = "Order Food", on_press = function()
+        food_menu = true
+        asked.menu = true
+    end })
+    if ok and handle ~= nil then
+        prompts[#prompts + 1] = handle
+    else
+        log_once("prompt", "the food truck button could not be made: " .. tostring(ok and why or handle))
     end
 end
 
@@ -1394,8 +1499,7 @@ local function close_prompts()
         pcall(GameUI.close_menu)
     end
     prompts = {}
-    big_ben_prompt = nil
-    big_ben_prompt_bluey = false
+    lock_drop()
 end
 
 -- ------------------------------------------------------------------ map pin (Full Pause-Map Overview + Minimap!)
@@ -1461,33 +1565,37 @@ end
 -- ------------------------------------------------------------------ open and close
 
 local function release_models()
-    local keep_m = (hand_drink and hand_drink.model) or (serving and serving.model)
+    local keep_m = held and held.model or nil
     for name, st in pairs(models) do
         if st ~= "missing" and name ~= keep_m then
             N("STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", model_key(name))
         end
     end
     models = {}
-    music.track, music.own, music.wait = 0, nil, 0.0
 end
 
 local function close_bar(immediate)
     close_prompts()
-    stop_music()
+    stop_radio(true)
     close_people()
     close_truck()
     for _, w in ipairs(waiting) do
-        if not (w.carried and (serving or hand_drink)) then
+        if not (w.carried and held) then
             w.cancelled = true
         end
     end
     glasses = {}
     queue = {}
-    local keep_s = serving and serving.glass
-    local keep_h = hand_drink and hand_drink.glass
+    local keep = {}
+    if held and held.glass then
+        keep[held.glass] = true
+    end
+    for _, g in ipairs(leftovers) do
+        keep[g.h] = true
+    end
     local list = {}
     for h in pairs(owned) do
-        if h ~= keep_s and h ~= keep_h then
+        if not keep[h] then
             list[#list + 1] = h
         end
     end
@@ -1572,7 +1680,7 @@ local function tick_bar(dt)
         end
         lift_player(dt)
         tick_people(dt)
-        tick_music(dt)
+        tick_radio(dt)
         tick_lights(dt)
     end
 end
@@ -1725,14 +1833,8 @@ local function handle_requests()
     if a.sober then
         sober_up()
     end
-    if a.sip then
-        sip_hand_drink()
-    end
-    if a.throw_drink then
-        throw_hand_drink()
-    end
-    if a.drop_drink then
-        drop_hand_drink()
+    if a.menu then
+        open_menu(food_menu)
     end
     if a.big_ben then
         interact_big_ben()
@@ -1770,8 +1872,11 @@ local function handle_requests()
     if a.volume ~= nil then
         opt.volume = a.volume
         save_value("volume", a.volume)
-        stop_music()
-        music.track = math.max(0, music.track - 1)
+        for _, h in ipairs({ radio.h or false, radio.van or false }) do
+            if h and exists(h) then
+                N("AUDIO::_SET_ENTITY_RADIO_VOLUME", "h,f32,i32->", h, clamp(a.volume, 0, 1) + 0.0, 0)
+            end
+        end
     end
 end
 
@@ -1784,21 +1889,6 @@ vise.ui.on_menu(function()
         vise.ui.text("Status: " .. (opt.open and STATUS[state] or "Switched off"))
         if me.dist < 1e8 then
             vise.ui.text(string.format("Distance: %.0f m", me.dist))
-        end
-        if hand_drink then
-            vise.ui.separator()
-            vise.ui.text(string.format("Holding: %s (%d sips) — [Q] Drink  [G] Throw  [X] Drop", hand_drink.item.name, hand_drink.sips))
-            if vise.ui.button("Drink [Q]") then
-                asked.sip = true
-            end
-            vise.ui.same_line()
-            if vise.ui.button("Throw [G]") then
-                asked.throw_drink = true
-            end
-            vise.ui.same_line()
-            if vise.ui.button("Drop [X]") then
-                asked.drop_drink = true
-            end
         end
         if vise.ui.button("Teleport to The Wharf") then
             asked.warp = true
@@ -1827,13 +1917,13 @@ vise.ui.on_menu(function()
             asked.turn = -15
         end
         vise.ui.separator()
-        for _, c in ipairs({ { "Open for business", "open" }, { "Bartender and guests", "guests" }, { "Food trucks", "truck" }, { "Patio music", "music" } }) do
+        for _, c in ipairs({ { "Open for business", "open" }, { "Bartender and guests", "guests" }, { "Food trucks", "truck" }, { "Radio", "music" } }) do
             local v, changed = vise.ui.checkbox(c[1], opt[c[2]])
             if changed then
                 asked[c[2]] = v
             end
         end
-        local v, changed = vise.ui.slider_float("Music volume", opt.volume, 0.0, 1.0)
+        local v, changed = vise.ui.slider_float("Radio volume", opt.volume, 0.0, 1.0)
         if changed then
             asked.volume = v
         end
@@ -1883,6 +1973,9 @@ vise.on_tick(function(dt)
     tick_bar(dt)
     tick_truck(dt)
     tick_order(dt)
+    if ok_ui then
+        tick_lock(dt)
+    end
     tick_tipsy(dt)
     if ok_ui then
         pcall(GameUI.update)
@@ -1891,9 +1984,8 @@ end)
 
 vise.on_unload(function()
     end_warp()
-    stop_serving()
-    drop_hand_drink()
-    clean_thrown_glasses(true)
+    drop_held(true)
+    tick_leftovers(0.0, true)
     close_bar(true)
     for _, w in ipairs(waiting) do   -- objects the game has made but the script had not found yet
         local h = find_object(w)

@@ -1,4 +1,4 @@
-# Install.ps1 - Installs Real South Florida v1.9.0 with The Wharf (The Big W on the map).
+# Install.ps1 - Installs Real South Florida v1.10.0.
 [CmdletBinding()]
 param([string]$RunnerDir)
 $ErrorActionPreference = 'Stop'
@@ -82,7 +82,7 @@ if (-not $target) {
     if (-not $target) { throw 'Could not find vise_core.dll and plugins\vise-luau.asi in that folder. Install VISE 0.9.5+ first.' }
 }
 
-Write-Host "Installing Real South Florida v1.9.0 (517 real names, logo map pins and The Wharf) into: $target" -ForegroundColor Cyan
+Write-Host "Installing Real South Florida v1.10.0 (517 real names and logo map pins) into: $target" -ForegroundColor Cyan
 
 # 1. Install Luau scripts
 $scriptsDir = Join-Path $target 'scripts'
@@ -102,16 +102,20 @@ Write-Host '  [OK] Installed map pin logos' -ForegroundColor Green
 $oldBlips = Join-Path $scriptsDir 'real_south_florida_blips'
 if (Test-Path -LiteralPath $oldBlips) { Remove-Item -LiteralPath $oldBlips -Recurse -Force }
 
-# The Big W, the beach bar. The main script goes last, so a running game never loads it before its parts are there.
+# Extra models and scripts. The main script goes last, so a running game never loads it before its parts are there.
 $bigwModels = Join-Path $target 'mods\stream\addon'
-New-Item -ItemType Directory -Force -Path (Join-Path $scriptsDir 'big_w\music'), $bigwModels | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $scriptsDir 'big_w'), $bigwModels | Out-Null
+foreach ($old in @('big_w\patio_loop.wav', 'big_w\music\README.txt')) {
+    $p = Join-Path $scriptsDir $old
+    if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
+}
 Copy-Item -Path (Join-Path $PSScriptRoot 'bin\mods\stream\addon\bigw_*') -Destination $bigwModels -Force
 Copy-Item -Path (Join-Path $PSScriptRoot 'bin\scripts\big_w\*') -Destination (Join-Path $scriptsDir 'big_w') -Recurse -Force
 Copy-Item -Path (Join-Path $PSScriptRoot 'bin\scripts\lib\big_w_*.luau') -Destination $libDir -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bin\scripts\the_big_w.luau') -Destination $scriptsDir -Force
-Write-Host '  [OK] Installed The Wharf v1.2.0 (The Big W on the map)' -ForegroundColor Green
+Write-Host '  [OK] Installed the extra models and scripts' -ForegroundColor Green
 if (-not (Test-Path -LiteralPath (Join-Path $target 'plugins\vise-vfs.asi'))) {
-    Write-Host '  NOTE: plugins\vise-vfs.asi is missing, so custom models and road signs cannot load.' -ForegroundColor Yellow
+    Write-Host '  NOTE: plugins\vise-vfs.asi is missing, so custom models cannot load.' -ForegroundColor Yellow
 }
 
 # 2. Install 10 native .dgtex custom map blips
@@ -121,7 +125,7 @@ if (Test-Path -LiteralPath $blipDst) { Remove-Item -LiteralPath $blipDst -Recurs
 New-Item -ItemType Directory -Force -Path $blipDst | Out-Null
 Copy-Item -Path (Join-Path $blipSrc '*') -Destination $blipDst -Recurse -Force
 $bCnt = (Get-ChildItem -Path $blipDst -Recurse -Filter '*.dgtex').Count
-Write-Host "  [OK] Installed $bCnt textures (map icons and The Wharf's colors)" -ForegroundColor Green
+Write-Host "  [OK] Installed $bCnt textures (map icons and more)" -ForegroundColor Green
 
 # 3. Configure vise.ini for 1,024-slot dedicated VISE::_SET_TEXT_LABEL store & ensure data\ttdb junction
 Ensure-ViseTextStoreConfig $target
@@ -133,4 +137,4 @@ if (Test-Path -LiteralPath $oldMod) {
     Write-Host 'NOTE: mods\RealPlaces_BySFXenzo.asi was detected. Disable or remove it so it does not conflict.' -ForegroundColor Yellow
 }
 
-Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.9.0 loaded" with 517 labels.' -ForegroundColor Green
+Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.10.0 loaded" with 517 labels.' -ForegroundColor Green

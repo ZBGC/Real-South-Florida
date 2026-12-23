@@ -5,10 +5,10 @@
 **Crash-free, full-length real Miami & South Florida place, neighborhood, county, key, and venue names for GTA VI (1.0.2.1).**
 
 Part of the **Real Miami Suite**:
-- **Real-South-Florida** *(this repo — crash-free map & HUD place names + custom Miami map blips)*
-- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(1,879 real road signs, real storefronts, gas stations and banks, 197 police and civic car decals, billboards and Florida plates)*
-- [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(100% in-game phone home screen: 18 real apps, in-app branding & Miami wallpapers)*
-- [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(crash-free real car makes, 46 models, 82 3D badges, ammo boxes & Miami sports jerseys)*
+- **Real-South-Florida** *(this repo: real names on the map and real logo pins)*
+- [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(2,012 real road sign models, real storefronts, gas stations and banks, 197 police and civic car decals, billboards and Florida plates)*
+- [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(all 18 phone apps with their real names and icons, plus Miami wallpapers)*
+- [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(1,045 real car, gun and clothing names, real badges, jerseys and clothes)*
 - [Real-Florida-Overhaul](https://github.com/ZBGC/Real-Florida-Overhaul) *(All-in-One installer bundling all 4 mods)*
 
 ![Real map pins](docs/preview_v160_pins.png)
@@ -16,57 +16,19 @@ Part of the **Real Miami Suite**:
 
 ---
 
-## The Wharf, Fort Lauderdale (The Big W on the map)
+## New in v1.10.0
 
-![The Wharf](docs/big_w_banner.jpg)
+![New in v1.10.0](docs/whats_new.jpg)
 
-A waterfront bar modeled on The Wharf Fort Lauderdale, on the New River by Las Olas. Walk through the entrance arch onto a raised dock with a green lawn, a blue tile bar under a striped awning, navy umbrellas, four food trucks, cornhole, giant Jenga and ping-pong. The signs say **THE WHARF**; the map pin says **The Big W**.
+Store names on the map now match the real signs in Real Miami Signs:
 
-- **Jaden** runs the bar.
-- **Big Ben**, a big fluffy white dog, lives on the lawn. Give him a Bluey and your focus meter goes up by 35%. The game has no Komondor, so its fluffiest dog plays him.
-- **The Bluey** is a tall blue Long Island Iced Tea that you hold in your hand: **Q** to drink, **G** to throw, **X** to put it down. On a controller, LB drinks and RB throws.
-
-![From the waterfront](docs/big_w_day.png)
-![The bar](docs/big_w_bar.png)
-![After dark](docs/big_w_night.png)
-
-*These pictures are layout renders made from the mod's own positions and models, not in-game screenshots.*
-
-### The menu
-Walk up to the bar or the food truck row and press the key shown on screen. Everything gives back health.
-
-| | |
+| In the game | On your map |
 |---|---|
-| **Bluey** | the signature drink, a bright blue Long Island Iced Tea |
-| Las Olas Mojito | rum, lime, mint |
-| Wharf Rum Punch | dark rum, pineapple |
-| Miami Vice Frozen | half colada, half daiquiri |
-| Green Cup Special | ask the bartender |
-| Birria Tacos | three, with consome |
-| Lobster Roll | warm butter, brioche |
-| Wood-Fired Pizza | whole pie |
-| Mojo Donuts | warm glazed & guava |
-| Ice Water | sobers you up |
-
-After about two drinks the camera starts to sway, and it gets stronger with every drink. It wears off by itself. Orders are free; set `Config.charge_money = true` to pay menu prices.
-
-### In the VISE menu, under The Big W
-- **Teleport to The Wharf** and **Set GPS**
-- **New River (Las Olas)** and **Fort Lauderdale Beach** switch between the two ready-made places
-- **Move The Big W Here**, **Rotate left**, **Rotate right**. Your spot is remembered.
-- Switches for the bar itself, the bartender and guests, the food trucks and patio music, plus music volume
-- **Sober up now**, when you have had a few
-
-More settings, including presets, lights, the tipsy effect, prices and the menu, are in `scripts\lib\big_w_config.luau`.
-
-### Your own music
-Put `.wav` files in `scripts\big_w\music\` named `track01.wav`, `track02.wav` and so on, up to 40.
-
-### Good to know
-- The bar is built when you come within about 120 m and removed when you leave.
-- Hidden game props make the dock floor, steps, bar, food trucks and poles solid.
-- If you used v1.7.0 at its default beach spot, the bar moves to the river once. A place you chose yourself stays.
-- If a prop or person is missing from your game version, the bar opens without it.
+| Eris | **Nike** |
+| Marbles | **Checkers** |
+| Nola | **H&M** |
+| Alpha Sports | **Champs Sports** |
+| Slinger | **Levi's** |
 
 ---
 
@@ -85,7 +47,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 
 ## Requirements
 - GTA VI build **1.0.2.1** (story mode / offline only)
-- **VISE 0.9.5 or newer** (`vise_core.dll` + `plugins\vise-luau.asi`; The Big W also uses `plugins\vise-vfs.asi`) on **VODKA**, **larp**, or **VIctory**
+- **VISE 0.9.5 or newer** (`vise_core.dll` + `plugins\vise-luau.asi`) on **VODKA**, **larp**, or **VIctory**
 
 ---
 
@@ -95,7 +57,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 3. Double-click **`Install.bat`** (auto-detects VODKA, or prompts for your runner folder).
    - *By hand:* copy the contents of `bin\` into your VISE folder, keeping the folder names.
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
-5. Launch GTA VI. `vise.log` shows `[RealSouthFlorida] v1.9.0 loaded` with 517 labels and `[TheBigW] v1.2.0 ready`.
+5. Launch GTA VI. `vise.log` shows `[RealSouthFlorida] v1.10.0 loaded` with 517 labels.
 
 ---
 
@@ -226,7 +188,7 @@ Open `<runner>\scripts\lib\real_south_florida_places.luau` in any text editor:
 ---
 
 ## Uninstall
-Double-click **`Uninstall.bat`**. Songs you added to The Big W stay.
+Double-click **`Uninstall.bat`**.
 
 ## License
-MIT ([LICENSE](LICENSE)) for the scripts, sounds and original models. The Big W's model files are built on the game's own file format and contain data from it that belongs to Rockstar Games. Not affiliated with any venue shown; names and logos belong to their owners. Fan-made, non-commercial, for offline single-player use only.
+MIT ([LICENSE](LICENSE)) for the scripts, sounds and original models. The model files are built on the game's own file format and contain data from it that belongs to Rockstar Games. Names and logos belong to their owners. Fan-made, non-commercial, for offline single-player use only.

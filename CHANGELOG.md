@@ -1,23 +1,19 @@
 # Changelog
 
+## [1.10.0] - 2026-12-22
+- Store names on the map match the real signs: Eris is Nike, Marbles is Checkers, Nola is H&M, Alpha Sports is Champs Sports and Slinger is Levi's.
+- Fixes and small improvements.
+
 ## [1.9.0] - 2026-12-22
 - Gas station names on the map now match their signs: Xero is Shell, Globe Oil is Chevron and Arrow is Mobil.
 
 ## [1.8.0] - 2026-12-22
 - **176 real stores on the map:** Taco Bell, 7-Eleven, Pollo Tropical, Burger King, Publix, Starbucks, Chase, Bank of America, Wells Fargo, Chevron, Shell, Wawa and more, for 517 labels in total.
-- **The Wharf v1.2.0** (The Big W on the map):
-  - New default place on the New River by Las Olas. The beach is still one click away.
-  - Entrance arch, THE WHARF signs, bartender Jaden, and Big Ben the dog, who gives a focus boost for a Bluey.
-  - The Bluey is a real glass in your hand: Q drinks, G throws, X puts it down.
-  - Fix: the deck floated about a metre too high.
-  - Fix: umbrellas, lawn, trucks and signs showed up grey instead of in color.
-  - Fix: the pin now shows on the zoomed-out pause map.
 
 ## [1.7.0] - 2026-12-22
-- **The Big W v1.1.1:** green lawn, four food trucks, New River place, seated guests, lawn games, drinks you can carry, and a fix for a crash when leaving the bar.
+- Fixes and small improvements, including a crash fix.
 
 ## [1.6.0] - 2026-12-22
-- **New: The Big W**, a beach bar in Fort Lauderdale inspired by The Wharf. Nine menu items led by the Bluey, a bright blue Long Island Iced Tea, with health, a drink animation and a tipsy effect. Bartender, guests, food truck, patio music with a folder for your own songs, night lights, and tools to move and turn the bar.
 - **E11EVEN and Club Space map icons rebuilt** on the game's own blue nightlife pin, with the real logos. Earlier versions left the game's icons showing on the pause map.
 - **New logo pins** for Kaseya Center and Hard Rock Stadium (`Config.logo_pins`).
 - `Config.e11even_icon` chooses a stacked or one-line E11EVEN logo.

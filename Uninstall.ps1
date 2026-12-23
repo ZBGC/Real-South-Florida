@@ -28,7 +28,7 @@ foreach ($dirRel in @('scripts\real_south_florida_blips', 'scripts\real_south_fl
         Write-Host "Removed $d"
     }
 }
-# The Big W
+# Extra models and scripts
 foreach ($rel in @('scripts\the_big_w.luau', 'scripts\lib\big_w_config.luau', 'scripts\lib\big_w_layout.luau',
         'scripts\big_w\patio_loop.wav', 'scripts\big_w\drink.wav', 'scripts\big_w\eat.wav', 'scripts\big_w\big_w_icon.png', 'scripts\big_w\music\README.txt')) {
     $p = Join-Path $target $rel

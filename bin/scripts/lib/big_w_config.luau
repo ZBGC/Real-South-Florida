@@ -1,5 +1,5 @@
 --!nonstrict
--- The Big W v1.2.0 - settings. Edit, save, and the bar rebuilds itself while the game runs.
+-- The Big W v1.3.0 - settings. Edit, save, and the bar rebuilds itself while the game runs.
 
 local Config = {}
 
@@ -27,15 +27,15 @@ Config.guests = true             -- bartender and guests (standing + seated in t
 Config.food_truck = true         -- row of 4 Wharf food trucks/airstreams beside the deck
 Config.night_lights = true       -- backlit THE BIG W marquee, string lights & food-truck window glow after dark
 
--- Music: put your own .wav files in scripts\big_w\music\ named track01.wav, track02.wav, ...
--- (up to track40.wav). They play in order, then start again. Without any, a small built-in loop plays.
+-- The radio on the bar plays the station you listened to last in a car, or one the game picks. To always hear the
+-- same one, put its number here, for example: Config.radio_station = 0x612945DC
 Config.music = true
-Config.music_volume = 0.55       -- 0 to 1
-Config.music_reach = 55.0        -- metres
+Config.music_volume = 0.8        -- 0 to 1
+Config.radio_station = nil
 
-Config.charge_money = false      -- true: every order costs its price from your wallet
+Config.charge_money = true       -- every order costs its price, as at any bar; false: on the house
 
--- The menu, top to bottom (12 lines at most).
+-- The menu, top to bottom (12 drinks and 12 dishes at most). Jaden serves the drinks, the trucks serve the food.
 --   heal: health given back. alcohol: how much it counts toward getting tipsy (0 = none).
 Config.menu = {
     { name = "Bluey", note = "bright blue Long Island Iced Tea", price = 18, heal = 60, alcohol = 1.5, kind = "drink", prop = "bigw_bluey", fallback = "prop_am_drinkable_bluelagoon_01a" },
@@ -43,10 +43,10 @@ Config.menu = {
     { name = "Wharf Rum Punch", note = "dark rum, pineapple", price = 16, heal = 35, alcohol = 1.0, kind = "drink", prop = "prop_am_drinkable_rumrunner_01a", fallback = "prop_am_drink_cocktail_02a" },
     { name = "Miami Vice Frozen", note = "half colada, half daiquiri", price = 17, heal = 40, alcohol = 1.0, kind = "drink", prop = "prop_am_drinkable_pinacolada_01a", fallback = "prop_am_drink_cocktail_02a" },
     { name = "Green Cup Special", note = "ask the bartender", price = 20, heal = 40, alcohol = 1.5, kind = "drink", prop = "prop_am_drink_cocktail_03b", fallback = "prop_am_drink_cocktail_03a" },
-    { name = "Birria Tacos", note = "three, with consome", price = 16, heal = 80, alcohol = 0.0, kind = "food" },
-    { name = "Lobster Roll", note = "warm butter, brioche", price = 28, heal = 100, alcohol = 0.0, kind = "food" },
-    { name = "Wood-Fired Pizza", note = "whole pie", price = 22, heal = 100, alcohol = 0.0, kind = "food" },
-    { name = "Mojo Donuts", note = "warm glazed & guava", price = 10, heal = 50, alcohol = 0.0, kind = "food" },
+    { name = "Birria Tacos", note = "three, with consome", price = 16, heal = 80, alcohol = 0.0, kind = "food", item = 0x6DBAEA0E },
+    { name = "Lobster Roll", note = "warm butter, brioche", price = 28, heal = 100, alcohol = 0.0, kind = "food", item = 0x342C6FB4 },
+    { name = "Wood-Fired Pizza", note = "whole pie", price = 22, heal = 100, alcohol = 0.0, kind = "food", item = 0x368F81F6 },
+    { name = "Mojo Donuts", note = "warm glazed & guava", price = 10, heal = 50, alcohol = 0.0, kind = "food", item = 0xB8399391 },
     { name = "Ice Water", note = "sobers you up", price = 0, heal = 5, alcohol = -2.0, kind = "drink", prop = "prop_am_drink_cocktail_03a", fallback = "prop_am_drink_cocktail_03c" },
 }
 
