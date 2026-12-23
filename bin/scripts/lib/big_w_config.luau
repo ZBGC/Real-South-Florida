@@ -1,5 +1,5 @@
 --!nonstrict
--- The Big W v1.3.0 - settings. Edit, save, and the bar rebuilds itself while the game runs.
+-- The Big W v1.5.0 - settings. Edit, save, and the bar rebuilds itself while the game runs.
 
 local Config = {}
 
@@ -9,7 +9,8 @@ local Config = {}
 Config.presets = {
     river = {
         name = "New River Waterfront (Las Olas)",
-        x = 124.0, y = 4378.0, z = 1.0, heading_deg = -78.0,
+        x = 250.0, y = 4382.0, z = 2.6, heading_deg = 105.0,
+        floor = 2.62,            -- the bank slopes to the water: the floor lies level with the sidewalk
     },
     beach = {
         name = "Fort Lauderdale Beach",
@@ -30,7 +31,8 @@ Config.night_lights = true       -- backlit THE BIG W marquee, string lights & f
 -- The radio on the bar plays the station you listened to last in a car, or one the game picks. To always hear the
 -- same one, put its number here, for example: Config.radio_station = 0x612945DC
 Config.music = true
-Config.music_volume = 0.8        -- 0 to 1
+Config.music_volume = 1.0        -- 0 to 1
+Config.speakers = true           -- the big speakers and two more spots play as well, not only the radio on the bar
 Config.radio_station = nil
 
 Config.charge_money = true       -- every order costs its price, as at any bar; false: on the house

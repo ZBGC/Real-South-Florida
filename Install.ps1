@@ -1,4 +1,4 @@
-# Install.ps1 - Installs Real South Florida v1.10.0.
+# Install.ps1 - Installs Real South Florida v1.10.1.
 [CmdletBinding()]
 param([string]$RunnerDir)
 $ErrorActionPreference = 'Stop'
@@ -82,7 +82,7 @@ if (-not $target) {
     if (-not $target) { throw 'Could not find vise_core.dll and plugins\vise-luau.asi in that folder. Install VISE 0.9.5+ first.' }
 }
 
-Write-Host "Installing Real South Florida v1.10.0 (517 real names and logo map pins) into: $target" -ForegroundColor Cyan
+Write-Host "Installing Real South Florida v1.10.1 (562 real names and logo map pins) into: $target" -ForegroundColor Cyan
 
 # 1. Install Luau scripts
 $scriptsDir = Join-Path $target 'scripts'
@@ -137,4 +137,4 @@ if (Test-Path -LiteralPath $oldMod) {
     Write-Host 'NOTE: mods\RealPlaces_BySFXenzo.asi was detected. Disable or remove it so it does not conflict.' -ForegroundColor Yellow
 }
 
-Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.10.0 loaded" with 517 labels.' -ForegroundColor Green
+Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.10.1 loaded" with 562 labels.' -ForegroundColor Green

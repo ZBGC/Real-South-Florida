@@ -1,13 +1,13 @@
 --!strict
--- Real South Florida v1.10.0
+-- Real South Florida v1.10.1
 -- Crash-free full-length South Florida / Miami place, park, landmark, street & highway names
--- (517 labels via VISE's dedicated 1,024-slot VISE::_SET_TEXT_LABEL store with automatic
+-- (520 labels via VISE's dedicated 1,024-slot VISE::_SET_TEXT_LABEL store with automatic
 -- overflow to vise.gameui.text_override, auto 10-language localization via LOCALIZATION::GET_CURRENT_LANGUAGE)
 -- + native-style E11EVEN / Club Space map icons (vise.gameui.map sprite swaps)
 -- + 10 native .dgtex custom map blips (0 picture_bind slots!).
 -- License: MIT
 
-local VERSION = "1.10.0"
+local VERSION = "1.10.1"
 local TAG = "[RealSouthFlorida] "
 
 local ok_cfg, Config = pcall(require, "real_south_florida_places")
@@ -22,12 +22,18 @@ local native_hashes: { number } = {}
 local gameui_hashes: { number } = {}
 local text_done = false
 
+local NATIVE_MOST = 480
+local native_used = 0
+
 local function set_text_dual(hash: number, text: string): (boolean, string)
     -- 1. Primary: VISE's dedicated native text-label store (256 default, up to 1024 via vise.ini)
+    -- That store has 1,024 places for all mods together. Some stay free here: the game's own lists (ordering a drink,
+    -- choosing between two things) need a dozen each time, and do not open when the store is full.
     local nat = (vise :: any).native
-    if type(nat) == "table" and type(nat.call) == "function" then
+    if native_used < NATIVE_MOST and type(nat) == "table" and type(nat.call) == "function" then
         local ok_n, res_n = pcall(nat.call, "VISE::_SET_TEXT_LABEL", "u32,str->b", hash, text)
         if ok_n and res_n == true then
+            native_used += 1
             return true, "native"
         end
     end

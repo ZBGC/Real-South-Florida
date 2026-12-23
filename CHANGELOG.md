@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.1] - 2026-12-23
+- **Real city logos:** when you enter a district, the art now shows the real place. All 48 are redrawn, 24 with the official seal, logo or badge: Homestead, Hialeah, Doral, Fort Lauderdale, Key West, Naples, Miami-Dade, Everglades and more. They show the first time you enter; with rubidadium's [Show Me The Logos](https://github.com/rubidadium/show-me-the-logos) they show every time.
+- Bank and gas names on the map match the real signs: Fleeca is TD Bank, ShoreFront is Truist, Druthers is Regions, Xero is Exxon, RON is Shell and Globe Oil is Gulf.
+- Six more places have their real names: Medley, Pahokee, Apalachicola, Big Cypress, Fisher Island and Hibiscus Island.
+- Bank names on the map match the real signs: Lombank is Citibank and Maze Bank is Santander.
+- The passenger railroad is called Brightline.
+- Fixes and small improvements.
+
 ## [1.10.0] - 2026-12-22
 - Store names on the map match the real signs: Eris is Nike, Marbles is Checkers, Nola is H&M, Alpha Sports is Champs Sports and Slinger is Levi's.
 - Fixes and small improvements.

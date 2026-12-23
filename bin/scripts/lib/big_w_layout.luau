@@ -6,9 +6,21 @@
 local Layout = {}
 
 Layout.items = {
-    { kind = "own", model = "bigw_deck", x = 0, y = 0, z = -1.6, h = 0 },
+    -- Floor and lights are in flat parts: the game hides a model while the camera is inside its box, and one big model
+    -- was gone as soon as you stood on it.
+    { kind = "own", model = "bigw_deck", x = 0, y = 0, z = -0.70, h = 0 },
+    { kind = "own", model = "bigw_deck_posts", x = 0, y = 0, z = -0.70, h = 0 },
+    -- The game loads a picture only while one of its own props nearby uses it. This small sign panel uses the one our
+    -- surfaces are painted on, so three of them lie out of sight under the deck.
+    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = 0, y = 0, z = -0.36, h = 0 },
+    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = 3, y = 7, z = -0.36, h = 0 },
+    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = -8, y = 5, z = -0.36, h = 0 },
     { kind = "own", model = "bigw_bar", x = 0, y = 0, z = 0, h = 0 },
     { kind = "own", model = "bigw_lights", x = 0, y = 0, z = 0, h = 0 },
+    { kind = "own", model = "bigw_lights_rest", x = 0, y = 0, z = 0, h = 0 },
+    { kind = "own", model = "bigw_lights_front", x = 0, y = 0, z = 0, h = 0 },
+    { kind = "own", model = "bigw_lights_left", x = 0, y = 0, z = 0, h = 0 },
+    { kind = "own", model = "bigw_lights_right", x = 0, y = 0, z = 0, h = 0 },
     { kind = "own", model = "bigw_letters", x = 0.5, y = 12.1, z = 0, h = 0 },
     { kind = "ghost", model = "prop_am_container_01a", x = -5.5, y = -3.05, z = -2.82, h = 90, need_own = true },
     { kind = "ghost", model = "prop_am_container_01a", x = -5.5, y = -0.45, z = -2.82, h = 90, need_own = true },
@@ -227,17 +239,15 @@ Layout.bartender = {
     clips = { 0x5BA71876, 0x8FE7C6C4, 0x77337D2E },
 }
 
--- Big Ben: fluffy white Komondor hanging out on the Astroturf near the bar!
+-- Big Ben, on the turf near the bar. The first breed the game has is used; "Big Ben: Next Breed" in the VISE menu
+-- goes through the list and remembers your choice.
 Layout.dog = {
     name = "Big Ben",
     x = 3.25, y = 2.55, h = 155,
-    models = { "crm_dog_poodlestandard_m_00", "crm_dog_poodlestandard_f_00", "crm_dog_maltese_m_00", "crm_dog_labrador_m_00" },
+    models = { "crm_dog_poodlestandard_m_00", "crm_dog_retrieverlabrador_m_00", "crm_dog_shepherdaustralian_m_00",
+        "crm_dog_collieborder_m_00", "crm_dog_shepherdgerman_m_00", "crm_dog_maltese_m_00" },
     idle_dict = "ambient@scenarios@creatures@land@mammal@dog@medium@sitting@base",
     idle_clip = "base",
-    drink_dict = "ambient@scenarios@creatures@land@mammal@dog@medium@drink_bowl@base",
-    drink_clip = "base",
-    bark_dict = "ambient@scenarios@creatures@land@mammal@dog@medium@barking_up@base",
-    bark_clip = "base",
 }
 
 Layout.guest_models = {
@@ -260,10 +270,10 @@ Layout.guests = {
     { x = 7.85, y = 1.65, h = 105, set = "men", act = "chat", glass = "bigw_bluey" },
     { x = -1.35, y = 1.15, h = 170, set = "women", act = "chat", glass = "prop_am_drink_cocktail_02a" },
     { x = 5, y = 6, h = -65, set = "men", act = "toast", glass = "bigw_bluey" },
-    { x = -4.2, y = 8.78, h = 180, set = "men", act = "sit_sofa", glass = "bigw_bluey", seated = true },
-    { x = -3.38, y = 7.95, h = 90, set = "women", act = "sit_chair", glass = "prop_am_drink_cocktail_02a", seated = true },
-    { x = 2.6, y = 4.22, h = 0, set = "women", act = "sit_chair", glass = "bigw_bluey", seated = true },
-    { x = -3, y = 1, h = 180, set = "women", act = "sit_bar", glass = "bigw_bluey", seated = true },
+    { x = -4.2, y = 8.78, h = 180, set = "men", act = "sit_sofa", glass = "bigw_bluey", seated = true, seat = 0.42 },
+    { x = -3.38, y = 7.95, h = 90, set = "women", act = "sit_chair", glass = "prop_am_drink_cocktail_02a", seated = true, seat = 0.42 },
+    { x = 2.6, y = 4.22, h = 0, set = "women", act = "sit_chair", glass = "bigw_bluey", seated = true, seat = 0.45 },
+    { x = -3, y = 1, h = 180, set = "women", act = "sit_bar", glass = "bigw_bluey", seated = true, seat = 0.76 },
 }
 
 return Layout

@@ -1,15 +1,15 @@
 --!nonstrict
--- The Big W v1.3.0 - waterfront bar in Fort Lauderdale.
+-- The Big W v1.5.0 - waterfront bar in Fort Lauderdale.
 -- Runs on VISE 0.9.5 or newer; needs no other plugin.
 -- Lock on to Jaden, the bartender, and press Order, as at any bar in the game. Drinks are held, drunk and
--- dropped with the game's own controls. Big Ben the dog likes a Bluey. The radio on the bar is a game station.
+-- dropped with the game's own controls. The radio on the bar is a game station.
 -- License: MIT
 --
 -- Natives are called from vise.on_tick only. Menu buttons just leave a request for the next tick.
 -- Everything the script makes (props, food trucks, people, Big Ben, blip, prompts, radio, camera sway) is
 -- removed again when you leave, when the script reloads and when it unloads.
 
-local VERSION = "1.3.0"
+local VERSION = "1.5.0"
 local TAG = "[TheBigW] "
 
 local ok_cfg, Config = pcall(require, "big_w_config")
@@ -26,7 +26,7 @@ local ok_ui, GameUI = pcall(require, "game_ui")
 local ok_npc, NpcDirector = pcall(require, "npc_director")
 local ok_nav, WorldNav = pcall(require, "world_nav")
 
-local DECK_TOP = 0.46            -- the deck's walking surface above the highest ground under it, clear of the grass
+local DECK_TOP = 0.18            -- the deck's walking surface above the highest ground under it: one low step
 local DRUNK_SHAKE = 0x38208C89
 local WALLET = 0x96F2DE61
 local HAND_BONE = 28422
@@ -115,7 +115,7 @@ local function save_value(key, v)
 end
 
 local PRESETS = Config.presets or {
-    river = { name = "New River Waterfront (Las Olas)", x = 124.0, y = 4378.0, z = 1.0, heading_deg = -78.0 },
+    river = { name = "New River Waterfront (Las Olas)", x = 250.0, y = 4382.0, z = 2.6, heading_deg = 105.0, floor = 2.62 },
     beach = { name = "Fort Lauderdale Beach", x = 625.0, y = 4050.0, z = 4.2, heading_deg = -72.3 },
 }
 local D = Config.default_place or PRESETS.river
@@ -125,16 +125,21 @@ local place = {
     z = load_value("z", D.z),
     h = load_value("h", math.rad(D.heading_deg)),
 }
--- Once, for v1.1 users: the old beach default becomes the new river default. A place you chose yourself stays.
-if load_value("spot_ver", 0) < 2 then
-    local old = PRESETS.beach
-    if old and math.abs(place.x - old.x) < 1.0 and math.abs(place.y - old.y) < 1.0 then
-        place = { x = D.x, y = D.y, z = D.z, h = math.rad(D.heading_deg) }
-        for _, k in ipairs(SAVE_KEYS) do
-            save_value(k, place[k])
+-- Once: whoever still has an old default place gets the new one. A place you chose yourself stays.
+if load_value("spot_ver", 0) < 4 then
+    for _, old in ipairs({ { 124.0, 4378.0 }, { 270.0, 4369.0 } }) do
+        if math.abs(place.x - old[1]) < 1.0 and math.abs(place.y - old[2]) < 1.0 then
+            place = { x = D.x, y = D.y, z = D.z, h = math.rad(D.heading_deg) }
+            for _, k in ipairs(SAVE_KEYS) do
+                save_value(k, place[k])
+            end
+            break
         end
     end
-    save_value("spot_ver", 2)
+    if load_value("volume", 0.8) < 1.0 then
+        save_value("volume", 1.0)            -- louder since 1.5.0
+    end
+    save_value("spot_ver", 4)
 end
 local opt = {
     open = load_value("open", true),
@@ -310,7 +315,7 @@ local crew = nil
 local truck = nil
 local truck_wait = nil
 local prompts = {}
-local big_ben = nil              -- { ped, dict, clip, mood_until } fluffy white Komondor dog!
+local big_ben = nil              -- { ped, dict, clip } fluffy white dog
 
 local function set_state(s)
     state = s
@@ -318,8 +323,14 @@ local function set_state(s)
 end
 
 -- The deck is a raised dock: its floor lies on the highest ground under it, so no sand comes through on a
--- sloping bank, and its sides reach 1.6 m down. Odd readings (a wall, a parked car) are left out.
+-- sloping bank, and its sides reach half a metre down. Odd readings (a wall, a parked car) are left out.
 local function measure_floor()
+    for _, p in pairs(PRESETS) do
+        if type(p.floor) == "number" and math.abs(place.x - p.x) < 2.0 and math.abs(place.y - p.y) < 2.0 then
+            floor_z = p.floor
+            return true
+        end
+    end
     if not ok_nav then
         return true
     end
@@ -566,6 +577,20 @@ local function name_jaden(ped, model)
     vise.log(TAG .. "Jaden is behind the bar (" .. model .. "), name labels: " .. table.concat(done, " "))
 end
 
+-- the name the game shows when you look at the dog
+local function name_dog(ped, model)
+    local kind = buffer.create(16)
+    local done = {}
+    for _, label in ipairs({ N("PLAYER::_GET_STANDARD_NAME_HASH_FOR_PED_MODEL", "u64->u32", model_key(model)) or 0,
+        N("PLAYER::GET_DISCOVERABLE_NAME_HASH_AND_TYPE_FOR_ENTITY", "h,buf->u32", ped, kind) or 0 }) do
+        if type(label) == "number" and label ~= 0 and not jaden_labels[label] and set_words(label, "Big Ben") then
+            jaden_labels[label] = true
+            done[#done + 1] = string.format("%08X", label)
+        end
+    end
+    return table.concat(done, " ")
+end
+
 local function unname_jaden()
     for label in pairs(jaden_labels) do
         N("VISE::_CLEAR_TEXT_LABEL", "u32->b", label)
@@ -605,7 +630,7 @@ local function hire(list, i, spec, tag)
             if spec.seated then
                 N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", ped, true)
             end
-            local p = { ped = ped, tag = tag, dict = spec.dict, clips = spec.clips, at = 0, wait = 0.25 + #people * 0.25, seated = spec.seated == true }
+            local p = { ped = ped, tag = tag, seat = spec.seat, sx = x, sy = y, dict = spec.dict, clips = spec.clips, at = 0, wait = 0.25 + #people * 0.25, seated = spec.seated == true }
             people[#people + 1] = p
             if tag == "jaden_bartender" then
                 name_jaden(ped, name)
@@ -627,7 +652,7 @@ end
 local function spawn_dog(list, i, spec)
     local name = list[i]
     if name == nil then
-        log_once("p_dog", "no usable Komondor/poodle model found for Big Ben")
+        log_once("p_dog", "no usable dog model found for Big Ben")
         return
     end
     if N("STREAMING::IS_MODEL_VALID", "u64->b", model_key(name)) == false then
@@ -649,18 +674,24 @@ local function spawn_dog(list, i, spec)
             big_ben = {
                 ped = ped,
                 idle_dict = spec.idle_dict, idle_clip = spec.idle_clip,
-                drink_dict = spec.drink_dict, drink_clip = spec.drink_clip,
-                bark_dict = spec.bark_dict, bark_clip = spec.bark_clip,
-                mood_until = 0.0, wait = 0.25,
+                wait = 0.25,
             }
             dict_ready(spec.idle_dict)
-            dict_ready(spec.drink_dict)
-            dict_ready(spec.bark_dict)
-            vise.log(TAG .. "Big Ben (" .. name .. ") is hanging out on the Wharf lawn!")
+            vise.log(TAG .. "Big Ben (" .. name .. ") is on the lawn, name labels: " .. name_dog(ped, name))
         else
             spawn_dog(list, i + 1, spec)
         end
     end)
+end
+
+-- the breeds, starting with the one you chose
+local function dog_list()
+    local all, from = Layout.dog.models, load_value("dog", 1)
+    local list = {}
+    for i = 0, #all - 1 do
+        list[#list + 1] = all[(from + i - 1) % #all + 1]
+    end
+    return list
 end
 
 local function open_people()
@@ -677,7 +708,7 @@ local function open_people()
     local b = Layout.bartender
     hire(b.models, 1, { x = b.x, y = b.y, h = b.h, dict = b.dict, clips = b.clips, staff = true }, "jaden_bartender")
     if Layout.dog and Layout.dog.models then
-        spawn_dog(Layout.dog.models, 1, Layout.dog)
+        spawn_dog(dog_list(), 1, Layout.dog)
     end
     for i, g in ipairs(Layout.guests) do
         local set = Layout.guest_models[g.set]
@@ -686,7 +717,7 @@ local function open_people()
             turn[#turn + 1] = set[(i + k - 1) % #set + 1]
         end
         local act = Layout.guest_acts[g.act]
-        hire(turn, 1, { x = g.x, y = g.y, h = g.h, dict = act.dict, clips = act.clips, glass = g.glass, seated = g.seated }, "guest " .. i)
+        hire(turn, 1, { x = g.x, y = g.y, h = g.h, dict = act.dict, clips = act.clips, glass = g.glass, seated = g.seated, seat = g.seat }, "guest " .. i)
     end
 end
 
@@ -705,6 +736,33 @@ local function close_people()
     unname_jaden()
 end
 
+-- The sitting clips do not all start at the same height. So the seat decides: measure where the hips are once the clip
+-- runs, then move the guest until they rest on it.
+local HIPS = { "SKEL_Pelvis", "SKEL_ROOT" }
+local function settle(p)
+    p.settled = (p.settled or 0) + 1
+    if not p.seat or p.settled > 3 then
+        return
+    end
+    for _, name in ipairs(HIPS) do
+        local bone = N("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", p.ped, key32(name)) or -1
+        if bone >= 0 then
+            local bx, by, bz = N("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", p.ped, bone)
+            local x, y, z = N("ENTITY::GET_ENTITY_COORDS", "h,b->v3", p.ped, true)
+            if type(bz) == "number" and type(z) == "number" and math.abs(bz - z) < 1.5 then
+                local up = floor_z + DECK_TOP + p.seat + 0.09 - bz
+                local dx, dy = clamp(p.sx - bx, -0.6, 0.6), clamp(p.sy - by, -0.6, 0.6)
+                if math.abs(up) < 1.5 and (math.abs(up) > 0.02 or math.abs(dx) > 0.03 or math.abs(dy) > 0.03) then
+                    N("ENTITY::SET_ENTITY_COORDS_NO_OFFSET", "h,v3,b,b,b,f32->", p.ped, x + dx, y + dy, z + up, false, false, false, -1.0)
+                    log_once("seat", string.format("guests are set onto their seats (the first one moved %.2f m up)", up))
+                end
+                return
+            end
+        end
+    end
+    log_once("hips", "the hips of a guest could not be found; guests sit where the clip puts them")
+end
+
 local function tick_people(dt)
     if not crew then
         return
@@ -716,13 +774,10 @@ local function tick_people(dt)
         if not exists(big_ben.ped) then
             big_ben = nil
         else
-            if big_ben.mood_until > 0 then
-                big_ben.mood_until = big_ben.mood_until - dt
-            end
             big_ben.wait = big_ben.wait - dt
             if big_ben.wait <= 0 then
                 big_ben.wait = 1.0
-                if big_ben.mood_until <= 0 and big_ben.idle_dict and dict_ready(big_ben.idle_dict) then
+                if big_ben.idle_dict and dict_ready(big_ben.idle_dict) then
                     local playing = N("ENTITY::IS_ENTITY_PLAYING_ANIM", "h,u32,u32,i32->b", big_ben.ped, key32(big_ben.idle_dict), key32(big_ben.idle_clip), 3)
                     if playing ~= true then
                         play_anim(big_ben.ped, big_ben.idle_dict, big_ben.idle_clip, PLAY_LOOP)
@@ -752,6 +807,8 @@ local function tick_people(dt)
                 if playing ~= true then
                     p.at = p.at % #p.clips + 1
                     play_anim(p.ped, p.dict, p.clips[p.at], #p.clips == 1 and PLAY_LOOP or PLAY_ONCE)
+                elseif p.seated then
+                    settle(p)
                 end
             end
         end
@@ -854,7 +911,7 @@ end
 
 local RADIO_PROPS = { "prop_am_radio_01a", "prop_am_stereo_01a", "prop_am_speaker_portable_01a" }
 local STATIONS = { 0x612945DC, 0xAD4FAC9C }      -- stations the game itself puts on in parked cars
-local radio = { h = nil, van = nil, at = 0, model = nil, wait = 0.0, tries = 0, set = false, off = false }
+local radio = { more = {}, h = nil, van = nil, at = 0, model = nil, wait = 0.0, tries = 0, set = false, off = false }
 
 local function radio_on(h)
     return exists(h) and N("AUDIO::_GET_ENTITY_RADIO_IS_ON", "h,i32->b", h, 0) == true
@@ -875,7 +932,7 @@ local function tune(h)
 end
 
 local function stop_radio(gone)
-    for _, h in ipairs({ radio.h or false, radio.van or false }) do
+    for _, h in ipairs({ radio.h or false, radio.van or false, radio.more[1] or false, radio.more[2] or false, radio.more[3] or false, radio.more[4] or false }) do
         if h and exists(h) then
             N("AUDIO::_TURN_ENTITY_RADIO_OFF", "h,i32->", h, 0)
         end
@@ -884,7 +941,7 @@ local function stop_radio(gone)
         if radio.van and exists(radio.van) then
             N("ENTITY::DELETE_ENTITY", "buf->", buffer.fromstring(radio.van))
         end
-        radio = { h = nil, van = nil, at = 0, model = nil, wait = 0.0, tries = 0, set = false, off = false }
+        radio = { more = {}, h = nil, van = nil, at = 0, model = nil, wait = 0.0, tries = 0, set = false, off = false }
     end
 end
 
@@ -940,6 +997,43 @@ local function place_van()
     end
 end
 
+-- The same station from four more places: unseen radios inside the big speakers and under two umbrellas.
+local SPOTS = { { -5.6, 1.85, 1.5 }, { 5.6, 1.85, 1.5 }, { -6.9, 6.4, 2.4 }, { 5.4, 6.4, 2.4 } }
+local function more_speakers()
+    if Config.speakers == false then
+        return
+    end
+    if not radio.more_asked then
+        radio.more_asked = true
+        local mine = radio
+        for i, s in ipairs(SPOTS) do
+            local x, y = to_world(s[1], s[2])
+            place_object({ model = radio.model, x = x, y = y, z = floor_z + DECK_TOP + s[3], heading = place.h, ghost = true, done = function(h)
+                if radio == mine then
+                    mine.more[i] = h
+                    N("ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", h, false, false, false)
+                end
+            end })
+        end
+        return
+    end
+    local on = 0
+    for i = 1, #SPOTS do
+        local h = radio.more[i]
+        if h and exists(h) then
+            if radio_on(h) then
+                on = on + 1
+            else
+                tune(h)
+            end
+        end
+    end
+    if on > (radio.more_on or 0) then
+        radio.more_on = on
+        vise.log(TAG .. string.format("radio: %d more speakers play too", on))
+    end
+end
+
 local function tick_radio(dt)
     radio.wait = radio.wait - dt
     if radio.wait > 0 then
@@ -962,6 +1056,9 @@ local function tick_radio(dt)
         return
     end
     if radio_on(h) then
+        if radio.set and radio.h == h then
+            more_speakers()
+        end
         if not radio.set then
             radio.set = true
             vise.log(TAG .. "radio: on (" .. (radio.van and "the van behind the bar" or tostring(radio.model)) .. ")")
@@ -1221,34 +1318,6 @@ local function boost_focus(amount)
     return false
 end
 
-local function holding_bluey()
-    return held ~= nil and held.item.name == "Bluey"
-end
-
-local function interact_big_ben()
-    if not me.ped then
-        return
-    end
-    local ben = big_ben and exists(big_ben.ped) and big_ben or nil
-    if holding_bluey() then
-        drop_held(true)
-        sound("drink.wav", 0.95)
-        if ben then
-            ben.mood_until = 4.0
-            if ben.drink_dict and dict_ready(ben.drink_dict) then
-                play_anim(ben.ped, ben.drink_dict, ben.drink_clip, PLAY_ONCE)
-            end
-        end
-        boost_focus(0.35)
-        heal(35)
-    elseif ben then
-        ben.mood_until = 3.0
-        if ben.bark_dict and dict_ready(ben.bark_dict) then
-            play_anim(ben.ped, ben.bark_dict, ben.bark_clip, PLAY_ONCE)
-        end
-    end
-end
-
 local function enjoyed(item)
     heal(item.heal or 0)
     if (item.alcohol or 0) > 0 then
@@ -1374,7 +1443,7 @@ local function open_menu(food)
     end
 end
 
--- The game's own lock-on button (as its bartenders have): shown only while you are locked on to them.
+-- The game's own lock-on button (as its bartenders have): shown only while you are locked on to Jaden.
 local ORDER_LABEL = 0x747EA558   -- the game's own word "Order"
 local LOCKON_Y = 0x09A92B8B      -- input_interact_lockon_y
 local lock = { id = nil, words = nil, shown = nil, bad = 0, again = 0.0 }
@@ -1442,6 +1511,28 @@ local function locked_on()
     return buffer.tostring(out)
 end
 
+-- The game does not report a press on this kind of button on every setup, so the control and the key behind it count too.
+local function order_pressed()
+    if lock.id and N("HUD::_UI_PROMPT_IS_JUST_PRESSED", "i32->b", lock.id) == true then
+        return "button"
+    end
+    if N("PAD::IS_CONTROL_JUST_PRESSED", "i32,u32->b", 0, LOCKON_Y) == true then
+        return "control"
+    end
+    local input = vise.input
+    if type(input) == "table" then
+        local ok, yes = pcall(input.just_pressed, "F")
+        if ok and yes == true then
+            return "F key"
+        end
+        ok, yes = pcall(input.pad_just_pressed, "Y")
+        if ok and yes == true then
+            return "Y on the controller"
+        end
+    end
+    return nil
+end
+
 local function tick_lock(dt)
     lock.again = lock.again - dt
     if state ~= "open" or not me.ped or player_vehicle() or (GameUI.is_menu_open and GameUI.is_menu_open()) then
@@ -1449,24 +1540,18 @@ local function tick_lock(dt)
         return
     end
     local who = locked_on()
-    local act = nil
-    if who ~= nil and jaden ~= nil and who == jaden then
-        lock_show(ORDER_LABEL)
-        act = "order"
-    elseif who ~= nil and big_ben and who == big_ben.ped then
-        lock_show(holding_bluey() and "Give Bluey" or "Pet")
-        act = "dog"
-    else
-        lock_hide()
+    if who == nil or jaden == nil or who ~= jaden then
+        lock_hide()                  -- nobody else here takes orders, the dog least of all
         return
     end
-    if lock.id and lock.again <= 0 and N("HUD::_UI_PROMPT_IS_JUST_PRESSED", "i32->b", lock.id) == true then
-        lock.again = 0.6
-        if act == "order" then
+    lock_show(ORDER_LABEL)
+    if lock.again <= 0 then
+        local how = order_pressed()
+        if how then
+            lock.again = 0.6
+            log_once("order", "order button read from the " .. how)
             food_menu = false
             asked.menu = true
-        else
-            asked.big_ben = true
         end
     end
 end
@@ -1504,7 +1589,7 @@ end
 
 -- ------------------------------------------------------------------ map pin (Full Pause-Map Overview + Minimap!)
 
-local pin = { id = nil, ready = false, wait = 0.0, tries = 0 }
+local pin = { id = nil, wait = 0.0, tries = 0 }
 
 local function drop_pin()
     if pin.id and ok_ui then
@@ -1513,13 +1598,38 @@ local function drop_pin()
     pin.id = nil
 end
 
+-- The bar is not on the map until you have found it. From then on it has the game's own bar icon, like any other bar.
+local BAR_STYLE = 0x39BF93AB     -- blip_style_store_bar
+local FOUND_AT = 30.0            -- metres: this close counts as having found it
+local found = load_value("found", false)
+
+local function make_pin()
+    local at = { x = place.x, y = place.y, z = place.z }
+    local called, id, why = pcall(GameUI.map.blip, at, { style = BAR_STYLE, text = "The Big W" })
+    if not called or id == nil then
+        called, id, why = pcall(GameUI.map.blip, at, { style = BAR_STYLE })
+    end
+    if not called or id == nil then
+        return nil, tostring(called and why or id)
+    end
+    return id
+end
+
 local function tick_pin(dt)
-    if not ok_ui or type(GameUI.map) ~= "table" or pin.tries > 60 then
+    if not ok_ui or type(GameUI.map) ~= "table" then
         return
     end
     if not opt.open then
         drop_pin()
         return
+    end
+    if not found then
+        if me.dist > FOUND_AT or state ~= "open" then
+            return
+        end
+        found = true
+        save_value("found", true)
+        vise.log(TAG .. "found: the bar is on your map from now on")
     end
     if pin.id then
         return
@@ -1528,37 +1638,15 @@ local function tick_pin(dt)
     if pin.wait > 0 then
         return
     end
-    pin.wait = 1.0
     pin.tries = pin.tries + 1
-    local _, sprite, why = pcall(GameUI.map.sprite, "the_big_w", { image = "big_w/big_w_icon.png" })
-    if type(sprite) ~= "number" then
-        pin.why = why
-        return
-    end
-    -- Register a dedicated Pause-Map filter row ("The Big W") + default BLIP_STYLE_SAFEHOUSE parent
-    -- so the Big W marker shows clearly across the FULL zoomed-out pause overview map & legend!
-    local row = nil
-    if type(GameUI.map.row) == "function" then
-        local ok_r, r = pcall(GameUI.map.row, "the_big_w_row", { label = "The Big W", image = "big_w/big_w_icon.png" })
-        if ok_r and type(r) == "number" then
-            row = r
-        end
-    end
-    local _, style = pcall(GameUI.map.style, "the_big_w_pin", { sprite = sprite, category = row, size = 1.35 })
-    if type(style) ~= "number" then
-        _, style = pcall(GameUI.map.style, "the_big_w_pin", { sprite = sprite, size = 1.35 })
-    end
-    if type(style) ~= "number" then
-        return
-    end
-    local at = { x = place.x, y = place.y, z = place.z }
-    local ok, id = pcall(GameUI.map.blip, at, { style = style, text = "The Big W" })
-    if not ok or id == nil then
-        ok, id = pcall(GameUI.map.blip, at, { style = style })
-    end
-    if ok and id ~= nil then
+    pin.wait = pin.tries < 60 and 1.0 or 10.0     -- a long loading screen must not cost you the icon
+    local id, why = make_pin()
+    if id ~= nil then
         pin.id = id
+        vise.log(TAG .. string.format("map icon: on the map at (%.0f, %.0f) after %d tries", place.x, place.y, pin.tries))
         pin.tries = 0
+    elseif pin.tries == 10 or pin.tries == 60 then
+        vise.log(TAG .. "map icon: still waiting (" .. tostring(why) .. ")")
     end
 end
 
@@ -1836,9 +1924,6 @@ local function handle_requests()
     if a.menu then
         open_menu(food_menu)
     end
-    if a.big_ben then
-        interact_big_ben()
-    end
     if a.guests ~= nil then
         opt.guests = a.guests
         save_value("guests", a.guests)
@@ -1869,10 +1954,24 @@ local function handle_requests()
         opt.music = a.music
         save_value("music", a.music)
     end
+    if a.dog then
+        save_value("dog", load_value("dog", 1) % #Layout.dog.models + 1)
+        if crew and big_ben then
+            local old = big_ben.ped
+            big_ben = nil
+            if type(crew.delete) == "function" then
+                pcall(crew.delete, crew, old)
+            end
+            if exists(old) then
+                N("ENTITY::DELETE_ENTITY", "buf->", buffer.fromstring(old))
+            end
+            spawn_dog(dog_list(), 1, Layout.dog)
+        end
+    end
     if a.volume ~= nil then
         opt.volume = a.volume
         save_value("volume", a.volume)
-        for _, h in ipairs({ radio.h or false, radio.van or false }) do
+        for _, h in ipairs({ radio.h or false, radio.van or false, radio.more[1] or false, radio.more[2] or false, radio.more[3] or false, radio.more[4] or false }) do
             if h and exists(h) then
                 N("AUDIO::_SET_ENTITY_RADIO_VOLUME", "h,f32,i32->", h, clamp(a.volume, 0, 1) + 0.0, 0)
             end
@@ -1937,6 +2036,39 @@ vise.ui.on_menu(function()
     end)
 end)
 
+-- The same choices on the VISE menu's own page: Insert, "Extensions & Custom Menus", "The Big W". The window above only
+-- shows on setups where VISE draws script windows, so this page is the one that always works.
+local menu_page = nil
+do
+    local ok_mb, MenuBridge = pcall(require, "menu_bridge")
+    if ok_mb and type(MenuBridge) == "table" and type(vise.menu) == "table" then
+        local made, why = pcall(function()
+            local bridge = MenuBridge.new()
+            local page = bridge:add_menu("the_big_w", "The Big W", "Waterfront bar on the New River, by Las Olas in Fort Lauderdale")
+            page:add_action("gps", "Set GPS", "Puts a waypoint on the bar", function()
+                asked.gps = true
+            end)
+            page:add_action("warp", "Take Me There", "Moves you straight to the bar", function()
+                asked.warp = true
+            end)
+            page:add_action("dog", "Big Ben: Next Breed", "Another dog, remembered for next time", function()
+                asked.dog = true
+            end)
+            page:add_action("river", "Bar at the New River", "Las Olas, Fort Lauderdale", function()
+                asked.preset = "river"
+            end)
+            page:add_action("beach", "Bar at Fort Lauderdale Beach", "The beachfront by the hotels", function()
+                asked.preset = "beach"
+            end)
+            bridge:sync(true)
+            menu_page = bridge
+        end)
+        if not made then
+            vise.log(TAG .. "menu page: " .. tostring(why))
+        end
+    end
+end
+
 -- ------------------------------------------------------------------ main loop
 
 local natives_ok = nil
@@ -1959,6 +2091,9 @@ vise.on_tick(function(dt)
     dt = clamp(type(dt) == "number" and dt or 0.016, 0.0, 0.25)
     if not read_player() then
         return
+    end
+    if menu_page then
+        pcall(menu_page.poll, menu_page)
     end
     handle_requests()
     if wanted_order then
@@ -1996,13 +2131,6 @@ vise.on_unload(function()
     end
     sober_up()
     drop_pin()
-    if ok_ui and type(GameUI.map) == "table" then
-        pcall(GameUI.map.remove_style, "the_big_w_pin")
-        pcall(GameUI.map.remove_sprite, "the_big_w")
-        if type(GameUI.map.remove_row) == "function" then
-            pcall(GameUI.map.remove_row, "the_big_w_row")
-        end
-    end
 end)
 
 vise.log(string.format("%sv%s ready: The Big W at %s (%.1f, %.1f)", TAG, VERSION, spot_label(), place.x, place.y))

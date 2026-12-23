@@ -8,7 +8,7 @@ Part of the **Real Miami Suite**:
 - **Real-South-Florida** *(this repo: real names on the map and real logo pins)*
 - [Real-Miami-Signage](https://github.com/ZBGC/Real-Miami-Signage) *(2,012 real road sign models, real storefronts, gas stations and banks, 197 police and civic car decals, billboards and Florida plates)*
 - [Real-Apps-VI](https://github.com/ZBGC/Real-Apps-VI) *(all 18 phone apps with their real names and icons, plus Miami wallpapers)*
-- [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(1,045 real car, gun and clothing names, real badges, jerseys and clothes)*
+- [Real-Brands-VI](https://github.com/ZBGC/Real-Brands-VI) *(1,155 real car, gun and clothing names, real badges, jerseys and clothes)*
 - [Real-Florida-Overhaul](https://github.com/ZBGC/Real-Florida-Overhaul) *(All-in-One installer bundling all 4 mods)*
 
 ![Real map pins](docs/preview_v160_pins.png)
@@ -16,9 +16,20 @@ Part of the **Real Miami Suite**:
 
 ---
 
+## New in v1.10.1
+
+![New in v1.10.1](docs/whats_new.jpg)
+![Real city logos](docs/preview_v1101_city_logos.jpg)
+
+- **Real city logos:** when you enter a district, the art now shows the real place. All 48 are redrawn, 24 with the official seal, logo or badge: Homestead, Hialeah, Doral, Fort Lauderdale, Key West, Naples, Miami-Dade, Everglades and more. They show the first time you enter; with rubidadium's [Show Me The Logos](https://github.com/rubidadium/show-me-the-logos) they show every time.
+- Bank and gas names on the map match the real signs: Fleeca is TD Bank, ShoreFront is Truist, Druthers is Regions, Xero is Exxon, RON is Shell and Globe Oil is Gulf.
+- Six more places have their real names: Medley, Pahokee, Apalachicola, Big Cypress, Fisher Island and Hibiscus Island.
+- Bank names on the map match the real signs: Lombank is Citibank and Maze Bank is Santander.
+- The passenger railroad is called Brightline.
+- Fixes and small improvements.
+
 ## New in v1.10.0
 
-![New in v1.10.0](docs/whats_new.jpg)
 
 Store names on the map now match the real signs in Real Miami Signs:
 
@@ -29,6 +40,9 @@ Store names on the map now match the real signs in Real Miami Signs:
 | Nola | **H&M** |
 | Alpha Sports | **Champs Sports** |
 | Slinger | **Levi's** |
+| Lombank | **Citibank** |
+| Maze Bank | **Santander** |
+| AmLoco, Passenger Rail | **Brightline** |
 
 ---
 
@@ -57,7 +71,7 @@ Memory-scanning `.asi` name replacers overwrite strings directly in RAM and redi
 3. Double-click **`Install.bat`** (auto-detects VODKA, or prompts for your runner folder).
    - *By hand:* copy the contents of `bin\` into your VISE folder, keeping the folder names.
 4. If you previously used `RealPlaces_BySFXenzo.asi`, disable or remove it from `mods\` so both mods don't compete.
-5. Launch GTA VI. `vise.log` shows `[RealSouthFlorida] v1.10.0 loaded` with 517 labels.
+5. Launch GTA VI. `vise.log` shows `[RealSouthFlorida] v1.10.1 loaded` with 562 labels.
 
 ---
 
