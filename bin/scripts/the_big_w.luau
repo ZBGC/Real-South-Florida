@@ -1,5 +1,5 @@
 --!nonstrict
--- The Big W v1.5.0 - waterfront bar in Fort Lauderdale.
+-- The Big W v1.5.4 - waterfront bar in Fort Lauderdale.
 -- Runs on VISE 0.9.5 or newer; needs no other plugin.
 -- Lock on to Jaden, the bartender, and press Order, as at any bar in the game. Drinks are held, drunk and
 -- dropped with the game's own controls. The radio on the bar is a game station.
@@ -9,7 +9,7 @@
 -- Everything the script makes (props, food trucks, people, Big Ben, blip, prompts, radio, camera sway) is
 -- removed again when you leave, when the script reloads and when it unloads.
 
-local VERSION = "1.5.0"
+local VERSION = "1.5.4"
 local TAG = "[TheBigW] "
 
 local ok_cfg, Config = pcall(require, "big_w_config")
@@ -26,7 +26,7 @@ local ok_ui, GameUI = pcall(require, "game_ui")
 local ok_npc, NpcDirector = pcall(require, "npc_director")
 local ok_nav, WorldNav = pcall(require, "world_nav")
 
-local DECK_TOP = 0.18            -- the deck's walking surface above the highest ground under it: one low step
+local DECK_TOP = 0.10            -- the deck's walking surface above the highest ground under it: one low step
 local DRUNK_SHAKE = 0x38208C89
 local WALLET = 0x96F2DE61
 local HAND_BONE = 28422
@@ -214,8 +214,13 @@ local function model_ready(name)
     return N("STREAMING::HAS_MODEL_LOADED", "u64->b", model_key(name)) == true
 end
 
+-- keep_up.stands: handle -> the piece of the bar it is; keep_up.lost: pieces the game would not make. One table, because a
+-- script may only have 200 names of its own.
+local keep_up = { stands = {}, lost = {}, wait = 6.0, said = false }
+
 local function delete_object(h, detach)
     owned[h] = nil
+    keep_up.stands[h] = nil
     truck_objs[h] = nil
     if exists(h) then
         if detach then
@@ -234,6 +239,16 @@ local function find_object(w)
         end
     end
     return nil
+end
+
+function keep_up.again(item)
+    item.tries = (item.tries or 0) + 1
+    if item.tries <= 6 then
+        item.ticks = 0
+        queue[#queue + 1] = item
+    else
+        keep_up.lost[#keep_up.lost + 1] = item.model
+    end
 end
 
 -- item: model, x, y, z, heading (radians), ghost, carried, truck_obj, done(handle)
@@ -264,6 +279,9 @@ local function settle_object(w, h)
         if w.ghost then
             N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", h, false)
         end
+    end
+    if w.build then
+        keep_up.stands[h] = w
     end
     if w.done then
         w.done(h)
@@ -355,6 +373,7 @@ local function measure_floor()
             floor_z = z
         end
     end
+    vise.log(string.format("%sground %.2f to %.2f, middle %.2f; the deck lies at %.2f", TAG, samples[1], samples[#samples], middle, floor_z + DECK_TOP))
     return true
 end
 
@@ -425,19 +444,20 @@ local function enqueue_item(item, own_bar)
     end
     local x, y = to_world(item.x, item.y)
     local on_deck = item.on_deck or math.abs(item.x) < 11.1 and item.y > -4.5 and item.y < 11.25
-    local base = floor_z + DECK_TOP - 0.02     -- the deck model's own surface sits 2 cm above its layout height
-    if item.model ~= "bigw_deck" then
-        base = on_deck and floor_z + DECK_TOP or ground_at(x, y)
-    end
+    local base = on_deck and floor_z + DECK_TOP or ground_at(x, y)
     local is_ghost = item.kind == "ghost" and (own_bar or not item.fb)
     queue[#queue + 1] = {
         model = item.use, x = x, y = y, z = base + item.z, heading = place.h + math.rad(item.h),
-        build = true, ghost = is_ghost, truck_obj = item.grp == "truck",
+        build = true, ghost = is_ghost, truck_obj = item.grp == "truck", missed = nil,
     }
+    local mine = queue[#queue]
+    mine.missed = function() keep_up.again(mine) end
 end
 
 local function start_props()
     queue = {}
+    keep_up.stands, keep_up.lost = {}, {}
+    keep_up.wait, keep_up.said = 6.0, false
     built = 0
     local own_bar = models["bigw_bar"] == "ready"
     for _, item in ipairs(Layout.items) do
@@ -452,7 +472,7 @@ local lift_wait = 0.0
 
 local function lift_player(dt)
     lift_wait = lift_wait - dt
-    if lift_wait > 0 or not me.ped or models["bigw_deck"] ~= "ready" or player_vehicle() then
+    if lift_wait > 0 or not me.ped or models["bigw_floor_23"] ~= "ready" or player_vehicle() then
         return
     end
     lift_wait = 0.5
@@ -466,6 +486,41 @@ local function lift_player(dt)
 end
 
 -- Never two of one model at the same time: they are told apart only by where they stand.
+function keep_up.tick(dt)
+    keep_up.wait = keep_up.wait - dt
+    if keep_up.wait > 0 then
+        return
+    end
+    keep_up.wait = 3.0
+    local pieces, shown, low, high, gone = 0, 0, nil, nil, {}
+    for h, item in pairs(keep_up.stands) do
+        if not exists(h) then
+            gone[#gone + 1] = h
+        elseif string.sub(item.model, 1, 11) == "bigw_floor_" then
+            pieces = pieces + 1
+            if N("ENTITY::IS_ENTITY_VISIBLE", "h->b", h) ~= false then
+                shown = shown + 1
+            end
+            local _, _, z = N("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true)
+            if type(z) == "number" then
+                local off = z - item.z
+                low, high = math.min(low or off, off), math.max(high or off, off)
+            end
+        end
+    end
+    for _, h in ipairs(gone) do
+        local item = keep_up.stands[h]
+        keep_up.stands[h], owned[h], truck_objs[h] = nil, nil, nil
+        log_once("gone_" .. item.model, item.model .. " went away and is put back")
+        keep_up.again(item)
+    end
+    if not keep_up.said and #queue == 0 then
+        keep_up.said = true
+        vise.log(string.format("%sfloor: %d pieces stand, %d shown, %.2f to %.2f m off their place%s", TAG, pieces, shown, low or 0, high or 0,
+            #keep_up.lost > 0 and "; never came: " .. table.concat(keep_up.lost, ", ") or ""))
+    end
+end
+
 local function tick_props()
     local n, busy = in_flight()
     local at = 1
@@ -475,10 +530,19 @@ local function tick_props()
             at = at + 1
         else
             table.remove(queue, at)
-            if place_object(item) then
+            local late = item.tries and find_object(item) or nil
+            if late then
+                settle_object(item, late)            -- it did come, only later than expected
+            elseif place_object(item) then
                 busy[item.model] = true
-                built = built + 1
                 n = n + 1
+                if not item.counted then
+                    item.counted = true
+                    built = built + 1
+                end
+            else
+                keep_up.again(item)
+                break
             end
         end
     end
@@ -525,7 +589,7 @@ local function hand_glass(ped, model, x, y, z, got, first)
                 return
             end
             local bone = N("PED::GET_PED_BONE_INDEX", "h,i32->i32", ped, HAND_BONE)
-            -- Upright hand hold: visibly carries the Blue Long Island glass above your knuckles as you walk!
+            -- Upright in the hand, the glass above the knuckles.
             local ox, oy, oz = 0.02, 0.03, -0.04
             if ped == me.ped then
                 ox, oy, oz = 0.03, 0.02, -0.05
@@ -535,13 +599,41 @@ local function hand_glass(ped, model, x, y, z, got, first)
     })
 end
 
+local function retry_glass(g)
+    g.tries = (g.tries or 0) + 1
+    if g.tries >= 6 or g.stale and g.stale() then
+        if g.tries >= 6 then
+            log_once("glass_" .. g.model, "the game did not hand over " .. g.model .. " after 6 tries")
+        end
+        return
+    end
+    if g.follow then
+        g.x, g.y, g.z = me.x, me.y, me.z + 1.4
+    end
+    g.z = g.z + (g.still and 0 or 0.45 * (g.tries % 3))
+    table.insert(glasses, g.follow and 1 or #glasses + 1, g)
+end
+
 local function tick_glasses()
     if #glasses == 0 then
         return
     end
     local _, busy = in_flight()
+    if glasses[1].needs and not model_ready(glasses[1].model) then
+        glasses[1].needs = (type(glasses[1].needs) == "number" and glasses[1].needs or 0) + 1
+        if glasses[1].needs > 300 then
+            table.remove(glasses, 1)
+        elseif #glasses > 1 then
+            table.insert(glasses, table.remove(glasses, 1))
+        end
+        return
+    end
     if not busy[glasses[1].model] then
-        place_object(table.remove(glasses, 1))
+        local g = table.remove(glasses, 1)
+        g.missed = function() retry_glass(g) end
+        if not place_object(g) then
+            retry_glass(g)
+        end
     end
 end
 
@@ -917,18 +1009,22 @@ local function radio_on(h)
     return exists(h) and N("AUDIO::_GET_ENTITY_RADIO_IS_ON", "h,i32->b", h, 0) == true
 end
 
+-- The station you listened to last is no use here: on foot the game answers with "off", and a radio set to that is on
+-- but silent.
 local function tune(h)
-    local mine = N("AUDIO::_GET_PLAYER_RADIO_STATION_HASH", "->u32")
     local station = Config.radio_station
     if type(station) ~= "number" then
-        station = STATIONS[1]
-        if type(mine) == "number" and mine ~= 0 then      -- the station you listened to last
-            station = mine
-        end
+        station = STATIONS[radio.nr or 1]
     end
-    N("AUDIO::_CHANGE_ENTITY_RADIO_STATION", "h,u32,i32,i32->", h, station, 0, 0)
+    N("AUDIO::_SET_ENTITY_AUDIO_EMITTER_ENABLED", "h,i32->", h, 1)
+    N("AUDIO::_CHANGE_ENTITY_RADIO_STATION", "h,u32,b,b->b", h, station, false, false)
     N("AUDIO::_TURN_ENTITY_RADIO_ON", "h,i32->", h, 0)
-    N("AUDIO::_SET_ENTITY_RADIO_VOLUME", "h,f32,i32->", h, clamp(opt.volume, 0, 1) + 0.0, 0)
+    N("AUDIO::_SET_ENTITY_RADIO_VOLUME", "h,f32,b->b", h, clamp(opt.volume, 0, 1) * 1.4, false)
+end
+
+function keep_up.loudness(h)
+    local v = exists(h) and N("AUDIO::_GET_ENTITY_RADIO_LOUDNESS", "h->f32", h) or nil
+    return type(v) == "number" and v or 0.0
 end
 
 local function stop_radio(gone)
@@ -977,7 +1073,7 @@ local function place_van()
         ask_model(name)
     end
     local x, y = to_world(0.0, -2.6)
-    local z = floor_z - 1.5
+    local z = floor_z + DECK_TOP + 0.6            -- behind the counter, where nobody walks
     if not radio.van_made then
         if model_ready(name) then
             radio.van_made = true
@@ -1034,6 +1130,8 @@ local function more_speakers()
     end
 end
 
+-- The radio on the bar, four more in the speakers and under the umbrellas, and a car radio behind the counter, as the
+-- game does it with parked cars. All of them play the same station, so they sound as one.
 local function tick_radio(dt)
     radio.wait = radio.wait - dt
     if radio.wait > 0 then
@@ -1048,36 +1146,41 @@ local function tick_radio(dt)
         return
     end
     radio.off = false
-    local h = radio.van or radio.h
-    if h == nil then
-        if radio.at <= #RADIO_PROPS then
-            place_radio()
+    if radio.h == nil and radio.at <= #RADIO_PROPS then
+        place_radio()
+    end
+    if radio.van == nil and (radio.van_tries or 0) < 40 and Config.car_radio ~= false then
+        radio.van_tries = (radio.van_tries or 0) + 1
+        place_van()
+    end
+    local on, loud = 0, 0.0
+    for _, h in ipairs({ radio.h or false, radio.van or false }) do
+        if h and exists(h) then
+            if radio_on(h) then
+                on = on + 1
+                loud = math.max(loud, keep_up.loudness(h))
+            else
+                tune(h)
+            end
         end
+    end
+    if on == 0 then
         return
     end
-    if radio_on(h) then
-        if radio.set and radio.h == h then
-            more_speakers()
-        end
-        if not radio.set then
-            radio.set = true
-            vise.log(TAG .. "radio: on (" .. (radio.van and "the van behind the bar" or tostring(radio.model)) .. ")")
-        end
-        return
+    if radio.h and radio_on(radio.h) then
+        more_speakers()
     end
-    radio.tries = radio.tries + 1
-    if radio.tries <= 5 or radio.van then
-        if radio.tries <= 12 then
-            tune(h)
-        end
-    elseif not radio.set then
-        if radio.tries == 6 then
-            vise.log(TAG .. "radio: the radio prop stays silent; using the van behind the bar")
-        end
-        if radio.tries < 40 then
-            place_van()
-            if radio.van then
-                radio.tries = 0
+    radio.s = (radio.s or 0) + 1
+    if loud > 0.0001 and not keep_up.heard then
+        keep_up.heard = true
+        vise.log(TAG .. string.format("radio: plays station 0x%08X, loudness %.3f, %s", Config.radio_station or STATIONS[radio.nr or 1], loud,
+            radio.van and "bar radio and car radio" or "bar radio"))
+    elseif loud <= 0.0001 and not keep_up.heard and radio.s >= 10 and (radio.nr or 1) < #STATIONS and type(Config.radio_station) ~= "number" then
+        radio.s, radio.nr = 0, (radio.nr or 1) + 1
+        vise.log(TAG .. "radio: still silent, trying the next station")
+        for _, h in ipairs({ radio.h or false, radio.van or false, radio.more[1] or false, radio.more[2] or false, radio.more[3] or false, radio.more[4] or false }) do
+            if h and exists(h) then
+                tune(h)
             end
         end
     end
@@ -1224,11 +1327,13 @@ local function pay(price)
 end
 
 -- What you hold is one of the game's own drinks, started the way the game's scripts start it: the game shows its
--- own Drink and Drop buttons and plays its own moves. For the bar's cocktails the bottle it puts in your hand is
--- hidden and the right glass sits in its place.
+-- own Drink and Drop buttons and plays its own moves. The cocktails are real items of the game with their own glass
+-- (item in the menu). Only if the game refuses one, or a drink has no item, a beer bottle is handed out, hidden,
+-- and the right glass sits in its place.
 local BOTTLE = 0x9A004546        -- the game's beer bottle
 local FOODS = { 0x6DBAEA0E, 0x342C6FB4, 0x368F81F6, 0xB8399391 }      -- empanada, hot dog, sandwich, donut
 local WAYS = { 0x8F4C46D5, 0xDD04D187, 0 }        -- how it is taken: bottle, can, the item's own
+local OWN_WAY = { 0xA0650EDA, 0xCBF6DE6C, 0x285FAF60 }        -- a cocktail glass, a glass with a straw, a plain glass
 local held = nil                 -- { item, id, way, phase, s, model, glass, prop }
 local leftovers = {}             -- glasses you dropped: { h, prop, s }
 
@@ -1251,17 +1356,36 @@ local function item_spec(id, way)
     return b
 end
 
-local function begin_item(h)
-    while h.way < #WAYS do
-        h.way = h.way + 1
-        local b = item_spec(h.id, WAYS[h.way])
-        if N("TASK::CAN_START_ITEM_INTERACTION", "h,buf->b", me.ped, b) ~= false then
-            N("TASK::_START_ITEM_INTERACTION", "h,buf->b", me.ped, b)
-            h.s = 0.0
-            return true
-        end
+local function name_item(h)
+    if h.label then
+        N("VISE::_CLEAR_TEXT_LABEL", "u32->b", h.label)
+        h.label = nil
     end
-    return false
+    if set_words(h.id, h.item.name) then          -- the game's own buttons and item name read as what you ordered
+        h.label = h.id
+    end
+end
+
+local function begin_item(h)
+    while true do
+        local ways = h.own and OWN_WAY or WAYS
+        while h.way < #ways do
+            h.way = h.way + 1
+            local b = item_spec(h.id, ways[h.way])
+            if N("TASK::CAN_START_ITEM_INTERACTION", "h,buf->b", me.ped, b) ~= false then
+                N("TASK::_START_ITEM_INTERACTION", "h,buf->b", me.ped, b)
+                h.s = 0.0
+                return true
+            end
+        end
+        if not h.own or (h.fails or 0) < 3 then
+            h.way = 0                                -- once more in a moment
+            return false
+        end
+        log_once("own_" .. h.id, string.format("the game did not hand over %s (0x%08X); the bottle way is used", h.item.name, h.id))
+        h.own, h.id, h.way = nil, BOTTLE, 0
+        name_item(h)
+    end
 end
 
 local function leave_glass(h)
@@ -1327,23 +1451,91 @@ local function enjoyed(item)
     end
 end
 
+-- keep_up.tray: drinks and food you paid for while your hand was full: { item, h }
+keep_up.tray, keep_up.tray_wait = {}, 0.0
+
+function keep_up.drop_tray()
+    for _, t in ipairs(keep_up.tray) do
+        t.gone = true
+        if t.h then
+            delete_object(t.h)
+        end
+    end
+    keep_up.tray = {}
+end
+
 local function take_order(index)
     local item = Config.menu[index]
-    if item == nil or not me.ped or player_vehicle() or not pay(item.price or 0) then
+    if item == nil or not me.ped or player_vehicle() then
         return
     end
-    drop_held(true)
+    local full = held ~= nil or holding(me.ped)
+    if full and #keep_up.tray >= 5 then
+        notify("The Big W", "There are five more waiting for you already.", 4)
+        return
+    end
+    if not pay(item.price or 0) then
+        return
+    end
+    if not full then
+        keep_up.start_order(item)
+        return
+    end
+    -- One hand, one drink: the next one stands on the bar in front of you until your hand is free.
+    local t = { item = item }
+    keep_up.tray[#keep_up.tray + 1] = t
+    keep_up.tray_wait = 0.8
+    if item.kind == "drink" then
+        local dx, dy = me.x - place.x, me.y - place.y
+        local lx = clamp(dx * cos(place.h) + dy * sin(place.h) + 0.22 * (#keep_up.tray - 1), -4.2, 4.2)
+        local x, y = to_world(lx, 0.33)
+        for _, name in ipairs({ item.prop or "", item.fallback or "" }) do
+            if name ~= "" and ask_model(name) then
+                glasses[#glasses + 1] = { model = name, x = x, y = y, z = floor_z + DECK_TOP + 1.12, heading = place.h, radius = 0.12, still = true, needs = true, done = function(h)
+                    if t.gone then
+                        delete_object(h)
+                    else
+                        t.h = h
+                    end
+                end }
+                break
+            end
+        end
+    end
+    notify("The Big W", item.name .. " is on the bar. You get it as soon as your hand is free.", 4)
+end
+
+function keep_up.tick_tray(dt)
+    if #keep_up.tray == 0 or held or not me.ped or holding(me.ped) then
+        keep_up.tray_wait = 0.8
+        return
+    end
+    keep_up.tray_wait = keep_up.tray_wait - dt
+    if keep_up.tray_wait > 0 or player_vehicle() or me.dist > 25.0 then
+        return
+    end
+    local t = table.remove(keep_up.tray, 1)
+    t.gone = true
+    if t.h then
+        delete_object(t.h)
+    end
+    keep_up.start_order(t.item)
+end
+
+function keep_up.start_order(item)
+    if held then
+        drop_held(true)
+    end
     local h = { item = item, way = 0, s = 0.0, phase = "ask" }
     if item.kind == "drink" then
-        h.id = BOTTLE
+        h.own = type(item.item) == "number" or nil
+        h.id = h.own and item.item or BOTTLE
         for _, name in ipairs({ item.prop or "", item.fallback or "" }) do
             if h.model == nil and name ~= "" and ask_model(name) then
                 h.model = name
             end
         end
-        if set_words(BOTTLE, item.name) then      -- the game's own buttons and item name read as what you ordered
-            h.label = BOTTLE
-        end
+        name_item(h)
     else
         h.id = item.item or FOODS[1]
     end
@@ -1362,18 +1554,26 @@ local function tick_order(dt)
         return
     end
     if h.phase == "ask" then
-        if h.model == nil or model_ready(h.model) or h.s > 4.0 then
+        h.wait = (h.wait or 0.0) - dt
+        if h.wait > 0 or holding(me.ped) and h.s < 6.0 then       -- the last one is still leaving your hand
+            return
+        end
+        if h.own or h.model == nil or model_ready(h.model) or h.s > 4.0 then
             h.phase = "start"
             if not begin_item(h) then
-                h.phase = "plain"
+                h.fails = (h.fails or 0) + 1
+                h.phase, h.wait = h.fails > 10 and "plain" or "ask", 0.35
             end
         end
     elseif h.phase == "start" then
         if holding(me.ped) then
             h.phase, h.s, h.look = "held", 0.0, 0.0
-            log_once("held_" .. h.way, string.format("%s is in your hand as a game item (way %d)", h.item.name, h.way))
-        elseif h.s > 1.2 and not begin_item(h) then
-            h.phase = "plain"
+            log_once("held_" .. h.id .. h.way, string.format("%s is in your hand as a game item (%s, way %d)", h.item.name, h.own and "its own glass" or "bottle", h.way))
+        elseif h.s > 1.2 then
+            h.fails = (h.fails or 0) + 1
+            if not begin_item(h) then
+                h.phase, h.wait = h.fails > 10 and "plain" or "ask", 0.35
+            end
         end
     elseif h.phase == "held" then
         if not holding(me.ped) then
@@ -1384,21 +1584,32 @@ local function tick_order(dt)
             return
         end
         h.look = h.look - dt
-        if h.look <= 0 and h.model and model_ready(h.model) then
+        if h.look <= 0 and not h.own and h.model and model_ready(h.model) then
             h.look = 0.25
             local prop = N("TASK::_GET_ITEM_INTERACTION_PROP_ENTITY", "h,i32->h", me.ped, 0)
             if exists(prop) then
+                if h.glass and not exists(h.glass) then
+                    h.glass, h.asked = nil, nil              -- it went away with the bottle: a new one
+                elseif h.glass and prop ~= h.prop then       -- the game changed the bottle, for a drink say
+                    N("ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->", h.glass, prop, -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false, false, false, false, 2)
+                end
                 h.prop = prop
-                N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", prop, false)
+                if h.glass and exists(h.glass) then
+                    N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", prop, false)
+                    N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", h.glass, true)
+                end
                 if not h.glass and not h.asked then
                     h.asked = true
-                    table.insert(glasses, 1, { model = h.model, x = me.x, y = me.y, z = me.z + 1.4, radius = 0.8, carried = true, done = function(g)
+                    table.insert(glasses, 1, { model = h.model, x = me.x, y = me.y, z = me.z + 1.4, radius = 0.8, carried = true, follow = true, stale = function() return held ~= h end, done = function(g)
                         if held ~= h or not exists(h.prop) then
                             delete_object(g)
                             return
                         end
                         h.glass = g
                         N("ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->", g, h.prop, -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false, false, false, false, 2)
+                        N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", h.prop, false)
+                        N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", g, true)
+                        log_once("glass_in_hand", h.model .. " is in your hand")
                     end })
                 end
             end
@@ -1674,6 +1885,8 @@ local function close_bar(immediate)
     end
     glasses = {}
     queue = {}
+    keep_up.stands = {}
+    keep_up.drop_tray()
     local keep = {}
     if held and held.glass then
         keep[held.glass] = true
@@ -1766,6 +1979,7 @@ local function tick_bar(dt)
         if #queue > 0 then
             tick_props()
         end
+        keep_up.tick(dt)
         lift_player(dt)
         tick_people(dt)
         tick_radio(dt)
@@ -2108,6 +2322,7 @@ vise.on_tick(function(dt)
     tick_bar(dt)
     tick_truck(dt)
     tick_order(dt)
+    keep_up.tick_tray(dt)
     if ok_ui then
         tick_lock(dt)
     end

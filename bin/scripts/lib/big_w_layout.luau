@@ -6,15 +6,40 @@
 local Layout = {}
 
 Layout.items = {
-    -- Floor and lights are in flat parts: the game hides a model while the camera is inside its box, and one big model
-    -- was gone as soon as you stood on it.
-    { kind = "own", model = "bigw_deck", x = 0, y = 0, z = -0.70, h = 0 },
+    -- The floor is made of small tiles, each about its own middle and with its lowest point at zero: the game lifts a
+    -- model by as much as it reaches below zero, and large flat pieces were not always drawn.
+    { kind = "own", model = "bigw_floor_11", x = -9.237, y = -2.505, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_12", x = -5.56, y = -2.485, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_13", x = -1.853, y = -2.485, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_14", x = 1.853, y = -2.485, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_15", x = 5.56, y = -2.485, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_16", x = 9.267, y = -2.505, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_21", x = -9.237, y = 1.395, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_22", x = -5.56, y = 1.395, z = -0.02, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_23", x = -1.853, y = 1.395, z = -0.02, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_24", x = 1.853, y = 1.395, z = -0.02, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_25", x = 5.56, y = 1.395, z = -0.02, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_26", x = 9.237, y = 1.395, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_31", x = -9.237, y = 5.325, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_32", x = -5.56, y = 5.325, z = -0.009, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_33", x = -1.853, y = 5.325, z = -0.009, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_34", x = 1.853, y = 5.325, z = -0.009, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_35", x = 5.56, y = 5.325, z = -0.009, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_36", x = 9.237, y = 5.325, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_41", x = -9.237, y = 9.245, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_42", x = -5.56, y = 9.245, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_43", x = -1.853, y = 9.255, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_44", x = 1.853, y = 9.255, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_45", x = 5.56, y = 9.245, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_46", x = 9.237, y = 9.245, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_step2", x = 11.735, y = -2.3, z = -2.62, h = 0, on_deck = true },
+    { kind = "own", model = "bigw_floor_steps", x = 0.5, y = 12.28, z = -2.62, h = 0, on_deck = true },
     { kind = "own", model = "bigw_deck_posts", x = 0, y = 0, z = -0.70, h = 0 },
     -- The game loads a picture only while one of its own props nearby uses it. This small sign panel uses the one our
-    -- surfaces are painted on, so three of them lie out of sight under the deck.
-    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = 0, y = 0, z = -0.36, h = 0 },
-    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = 3, y = 7, z = -0.36, h = 0 },
-    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = -8, y = 5, z = -0.36, h = 0 },
+    -- surfaces are painted on, so three of them hang out of sight inside the closed counter.
+    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = -3, y = 0, z = 0.35, h = 0 },
+    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = 0, y = 0, z = 0.35, h = 0 },
+    { kind = "stock", model = "prop_am_ld_mission_plane_sign_01a", x = 3, y = 0, z = 0.35, h = 0 },
     { kind = "own", model = "bigw_bar", x = 0, y = 0, z = 0, h = 0 },
     { kind = "own", model = "bigw_lights", x = 0, y = 0, z = 0, h = 0 },
     { kind = "own", model = "bigw_lights_rest", x = 0, y = 0, z = 0, h = 0 },
@@ -117,9 +142,9 @@ Layout.items = {
     { kind = "stock", model = "prop_am_caddy_bar_01a", x = -2.7, y = -0.15, z = 1.12, h = 180 },
     { kind = "stock", model = "prop_am_shaker_cocktail_01a", x = 0.75, y = -0.25, z = 1.12, h = 0 },
     { kind = "stock", model = "prop_am_menu_bar_generic_01a", x = -0.72, y = 0.2, z = 1.12, h = 180 },
-    { kind = "own", model = "bigw_bluey", x = 0.12, y = 0.1, z = 1.12, h = 0 },
-    { kind = "own", model = "bigw_bluey", x = 0.3, y = 0.2, z = 1.12, h = 60 },
-    { kind = "own", model = "bigw_bluey", x = 0.42, y = 0.02, z = 1.12, h = 140 },
+    { kind = "stock", model = "prop_am_drink_cocktail_02e", x = 0.12, y = 0.1, z = 1.12, h = 0 },
+    { kind = "stock", model = "prop_am_drink_cocktail_02e", x = 0.3, y = 0.2, z = 1.12, h = 60 },
+    { kind = "stock", model = "prop_am_drink_cocktail_02e", x = 0.42, y = 0.02, z = 1.12, h = 140 },
     { kind = "stock", model = "prop_am_drink_cocktail_02a", x = 3.05, y = 0.3, z = 1.12, h = 0 },
     { kind = "stock", model = "prop_am_drink_cocktail_03d", x = -3.05, y = 0.32, z = 1.12, h = 0 },
     { kind = "stock", model = "prop_am_bowl_olives_01a", x = 2, y = 0.28, z = 1.12, h = 0 },
@@ -187,10 +212,10 @@ Layout.items = {
     { kind = "stock", model = "prop_am_table_tennis_01a", x = 8.1, y = 7.2, z = 0, h = 0 },
     { kind = "stock", model = "prop_am_table_barrel_01a", x = -6.9, y = 1.35, z = 0, h = 0 },
     { kind = "stock", model = "prop_am_drink_cocktail_03b", x = -6.7, y = 1.45, z = 1.05, h = 0 },
-    { kind = "own", model = "bigw_bluey", x = -7.1, y = 1.23, z = 1.05, h = 0 },
+    { kind = "stock", model = "prop_am_drink_cocktail_02e", x = -7.1, y = 1.23, z = 1.05, h = 0 },
     { kind = "stock", model = "prop_am_table_barrel_01a", x = 6.9, y = 1.35, z = 0, h = 0 },
     { kind = "stock", model = "prop_am_drink_cocktail_03b", x = 7.1, y = 1.45, z = 1.05, h = 0 },
-    { kind = "own", model = "bigw_bluey", x = 6.7, y = 1.23, z = 1.05, h = 0 },
+    { kind = "stock", model = "prop_am_drink_cocktail_02e", x = 6.7, y = 1.23, z = 1.05, h = 0 },
     { kind = "stock", model = "prop_am_speaker_07a", x = -5.6, y = 1.85, z = 0, h = 205 },
     { kind = "stock", model = "prop_am_speaker_07a", x = 5.6, y = 1.85, z = 0, h = 155 },
     { kind = "stock", model = "prop_am_anchor_01a", x = 9.6, y = 1.75, z = 0, h = 150 },
@@ -224,7 +249,6 @@ Layout.items = {
 -- Stock props used when a Big W model is not installed
 Layout.stand_in = {
     bigw_umbrella = "prop_am_parasol_03a_lights",
-    bigw_bluey = "prop_am_drinkable_bluelagoon_01a",
 }
 
 -- Fallback GTA vehicle used only when custom food-truck models are missing
@@ -264,16 +288,16 @@ Layout.guest_acts = {
 }
 
 Layout.guests = {
-    { x = -6.9, y = 0.45, h = 0, set = "women", act = "chat", glass = "bigw_bluey" },
+    { x = -6.9, y = 0.45, h = 0, set = "women", act = "chat", glass = "prop_am_drink_cocktail_02e" },
     { x = -7.75, y = 1.75, h = -115, set = "men", act = "toast", glass = "prop_am_drink_cocktail_02a" },
-    { x = 6.9, y = 0.45, h = 10, set = "women", act = "toast", glass = "bigw_bluey" },
-    { x = 7.85, y = 1.65, h = 105, set = "men", act = "chat", glass = "bigw_bluey" },
+    { x = 6.9, y = 0.45, h = 10, set = "women", act = "toast", glass = "prop_am_drink_cocktail_02e" },
+    { x = 7.85, y = 1.65, h = 105, set = "men", act = "chat", glass = "prop_am_drink_cocktail_02e" },
     { x = -1.35, y = 1.15, h = 170, set = "women", act = "chat", glass = "prop_am_drink_cocktail_02a" },
-    { x = 5, y = 6, h = -65, set = "men", act = "toast", glass = "bigw_bluey" },
-    { x = -4.2, y = 8.78, h = 180, set = "men", act = "sit_sofa", glass = "bigw_bluey", seated = true, seat = 0.42 },
+    { x = 5, y = 6, h = -65, set = "men", act = "toast", glass = "prop_am_drink_cocktail_02e" },
+    { x = -4.2, y = 8.78, h = 180, set = "men", act = "sit_sofa", glass = "prop_am_drink_cocktail_02e", seated = true, seat = 0.42 },
     { x = -3.38, y = 7.95, h = 90, set = "women", act = "sit_chair", glass = "prop_am_drink_cocktail_02a", seated = true, seat = 0.42 },
-    { x = 2.6, y = 4.22, h = 0, set = "women", act = "sit_chair", glass = "bigw_bluey", seated = true, seat = 0.45 },
-    { x = -3, y = 1, h = 180, set = "women", act = "sit_bar", glass = "bigw_bluey", seated = true, seat = 0.76 },
+    { x = 2.6, y = 4.22, h = 0, set = "women", act = "sit_chair", glass = "prop_am_drink_cocktail_02e", seated = true, seat = 0.45 },
+    { x = -3, y = 1, h = 180, set = "women", act = "sit_bar", glass = "prop_am_drink_cocktail_02e", seated = true, seat = 0.76 },
 }
 
 return Layout

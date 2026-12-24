@@ -1,0 +1,65 @@
+{
+ "id": "Real South Florida",
+ "title": "Real South Florida",
+ "version": "1.10.3",
+ "whole": false,
+ "done": "Done. Start the game to see everything.",
+ "parts": [
+  {
+   "id": "map",
+   "name": "Places, map and city logos",
+   "names": true,
+   "needs": [
+    "vise-luau.asi",
+    "vise-textures.asi",
+    "vise-vfs.asi"
+   ],
+   "folders": [
+    "mods/textures/real-south-florida",
+    "scripts/real_south_florida_icons"
+   ],
+   "files": [
+    "scripts/lib/real_south_florida_*.luau",
+    "mods/stream/addon/bigw_*",
+    "scripts/big_w/*",
+    "scripts/lib/big_w_*.luau",
+    "scripts/the_big_w.luau",
+    "scripts/real_south_florida.luau"
+   ],
+   "empty": [
+    "scripts/big_w/music",
+    "scripts/big_w",
+    "mods/stream/addon"
+   ],
+   "count": 205,
+   "bytes": 47160045
+  }
+ ],
+ "roots": [],
+ "old": [
+  "scripts/real_south_florida_blips",
+  "scripts/big_w/patio_loop.wav",
+  "scripts/big_w/music/README.txt",
+  "mods/stream/addon/bigw_deck.zdr",
+  "mods/stream/addon/bigw_deck.ztyp",
+  "mods/stream/addon/bigw_bluey.zdr",
+  "mods/stream/addon/bigw_bluey.ztyp",
+  "mods/stream/addon/bigw_deck_a.zdr",
+  "mods/stream/addon/bigw_deck_a.ztyp",
+  "mods/stream/addon/bigw_deck_b.zdr",
+  "mods/stream/addon/bigw_deck_b.ztyp",
+  "mods/stream/addon/bigw_deck_c.zdr",
+  "mods/stream/addon/bigw_deck_c.ztyp",
+  "mods/stream/addon/bigw_deck_d.zdr",
+  "mods/stream/addon/bigw_deck_d.ztyp",
+  "mods/stream/addon/bigw_deck_e.zdr",
+  "mods/stream/addon/bigw_deck_e.ztyp",
+  "mods/stream/addon/bigw_deck_f.zdr",
+  "mods/stream/addon/bigw_deck_f.ztyp",
+  "mods/stream/addon/bigw_deck_side_a.zdr",
+  "mods/stream/addon/bigw_deck_side_a.ztyp",
+  "mods/stream/addon/bigw_deck_side_b.zdr",
+  "mods/stream/addon/bigw_deck_side_b.ztyp"
+ ],
+ "radio": false
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.3] - 2026-12-24
+- **Fix: missing names with VISE 0.9.9.** That version counts the clothing names of Real Brands VI twice, so 228 names found no place. Both mods now share the lists so that all names fit.
+- **Sedano's** on the map in Miami Beach.
+- **New installer:** one window with Install, Update and Uninstall.
+- Fixes and small improvements.
+
 ## [1.10.2] - 2026-12-23
 - **Fix:** some parts of the scenery along the coast vanished when the camera was close to them.
 - Fixes and small improvements, and the installer prepares the pictures so they show on the first start.

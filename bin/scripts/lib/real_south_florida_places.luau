@@ -1,4 +1,4 @@
--- Real South Florida v1.10.2 - Place, Park, Landmark, Street & Highway Configuration
+-- Real South Florida v1.10.3 - Place, Park, Landmark, Street & Highway Configuration
 -- Edit any replacement name below or toggle any category on/off.
 -- Save this file while the game runs (or restart) to apply changes.
 -- Uses VISE's 1,024-slot VISE::_SET_TEXT_LABEL store (with automatic gameui.text_override fallback)
@@ -24,10 +24,21 @@ Config.enabled = {
     streets_and_highways = true,  -- 28 iconic Miami streets, causeways & highways
     extra_streets = true,         -- 10 more Miami streets and Keys bridges (Alton Rd, Flagler St, Star Island Dr, ...)
     map_store_pois = true,        -- 176 real stores, restaurants, banks and gas stations on the map
+    map_descriptions = true,      -- the text under a few names on the map (Nike, Kaseya Center, E11EVEN, TD Bank)
 }
 
 -- Each entry: { orig = "In-Game Name", name = "Real Name", hashes = { 0x..., ... } }
 Config.categories = {
+    -- Text under the names. Few on purpose: every line takes one of the places all mods share.
+    map_descriptions = {
+        { orig = "Eris complex", name = "Multi-level Nike complex at the Kaseya Center, selling branded apparel, footwear, and accessories.", hashes = { 0x99E9E600 } },
+        { orig = "Outdoor bar at the arena", name = "Outdoor sports bar next to the Kaseya Center where you can grab a quick drink.", hashes = { 0x13A62DE4 } },
+        { orig = "Bar at the arena", name = "Fashionable bar at the Kaseya Center, serving beer, cocktails, and other drinks.", hashes = { 0x1AC9466B } },
+        { orig = "Burgers at the arena", name = "Takeout spot near the Kaseya Center, popular for its flame-grilled burgers.", hashes = { 0x2C01365E } },
+        { orig = "Takeout at the arena", name = "Takeout spot near the Kaseya Center, good for a cheap bite to eat.", hashes = { 0x59C251D2 } },
+        { orig = "NINE1NINE", name = "Miami's very own ultra nightclub-strip club hybrid where luxury hospitality is delivered to private VIP lounges. A top destination for the wealthy and famous.", hashes = { 0x08FFB7FA } },
+        { orig = "Fleeca", name = "Popular Florida-based bank with branches in various sizes. Larger branches hold more marked bills on site, but are better protected.", hashes = { 0x45D840B2 } },
+    },
     -- State, Waters & Parks
     state_and_waters = {
         { orig = "Leonida", name = "Florida", hashes = { 0xF060EDF5 } },
@@ -383,6 +394,7 @@ Config.categories = {
         { orig = "Chacey's - Southside", name = "Arby's - Liberty City", hashes = { 0x6376511E } },
         { orig = "Druthers State Bank", name = "Regions Bank", hashes = { 0x45869348, 0x67EB4B87, 0xA973392D, 0xB8E5AFAE } },
         { orig = "Druthers State Bank - Belville", name = "Regions Bank - Ocala", hashes = { 0x90A3970F } },
+        { orig = "Superprecios Market", name = "Sedano's - South Beach", hashes = { 0x16703B0B, 0x65C9510C } },
         { orig = "Endzone", name = "Fanatics", hashes = { 0xD503EEA9 } },
         { orig = "Endzone - Downtown", name = "Fanatics - Brickell", hashes = { 0xD6E5C34F } },
         { orig = "Endzone - Ocean Beach", name = "Fanatics - South Beach", hashes = { 0x02D33CB6, 0x03506874 } },

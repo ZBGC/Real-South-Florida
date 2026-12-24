@@ -1,5 +1,5 @@
 --!strict
--- Real South Florida v1.10.2
+-- Real South Florida v1.10.3
 -- Crash-free full-length South Florida / Miami place, park, landmark, street & highway names
 -- (520 labels via VISE's dedicated 1,024-slot VISE::_SET_TEXT_LABEL store with automatic
 -- overflow to vise.gameui.text_override, auto 10-language localization via LOCALIZATION::GET_CURRENT_LANGUAGE)
@@ -7,7 +7,7 @@
 -- + 10 native .dgtex custom map blips (0 picture_bind slots!).
 -- License: MIT
 
-local VERSION = "1.10.2"
+local VERSION = "1.10.3"
 local TAG = "[RealSouthFlorida] "
 
 local ok_cfg, Config = pcall(require, "real_south_florida_places")
@@ -22,7 +22,7 @@ local native_hashes: { number } = {}
 local gameui_hashes: { number } = {}
 local text_done = false
 
-local NATIVE_MOST = 480
+local NATIVE_MOST = 306
 local native_used = 0
 
 local function set_text_dual(hash: number, text: string): (boolean, string)
@@ -38,15 +38,24 @@ local function set_text_dual(hash: number, text: string): (boolean, string)
         end
     end
     -- 2. Seamless automatic overflow: vise.gameui.text_override (512 global slots)
+    local why = "no_text_api"
     local g = (vise :: any).gameui
     if type(g) == "table" and type(g.text_override) == "function" then
         local ok_g, res_g, err_g = pcall(g.text_override, hash, text)
         if ok_g and res_g == true then
             return true, "gameui"
         end
-        return false, tostring(ok_g and err_g or res_g)
+        why = tostring(ok_g and err_g or res_g)
     end
-    return false, "no_text_api"
+    -- 3. No place there: better a full first store than a missing name.
+    if native_used >= NATIVE_MOST and type(nat) == "table" and type(nat.call) == "function" then
+        local ok_n, res_n = pcall(nat.call, "VISE::_SET_TEXT_LABEL", "u32,str->b", hash, text)
+        if ok_n and res_n == true then
+            native_used += 1
+            return true, "native"
+        end
+    end
+    return false, why
 end
 
 local function apply_text()
@@ -64,7 +73,16 @@ local function apply_text()
     local failed_count = 0
     local localized_count = 0
 
-    for cat_name, entries in pairs(categories) do
+    -- The big names first: if other mods fill the lists, only small shop pins can miss out.
+    local order: { string } = {
+        "state_and_waters", "counties", "vice_city", "keys_and_outer_islands", "beaches_and_islands", "towns",
+        "parks_and_landmarks", "venues_and_nightlife", "streets_and_highways", "extra_streets", "map_store_pois",
+    }
+    for cat_name in pairs(categories) do
+        if table.find(order, cat_name) == nil then table.insert(order, cat_name) end
+    end
+    for _, cat_name in ipairs(order) do
+        local entries = categories[cat_name]
         if enabled[cat_name] ~= false and type(entries) == "table" then
             for _, item in ipairs(entries) do
                 local base_name = item.name

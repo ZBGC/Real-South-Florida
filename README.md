@@ -16,6 +16,13 @@ Part of the **Real Miami Suite**:
 
 ---
 
+## New in v1.10.3
+
+- **Fix: missing names with VISE 0.9.9.** That version counts the clothing names of Real Brands VI twice, so 228 names found no place. Both mods now share the lists so that all names fit.
+- **Sedano's** on the map in Miami Beach.
+- **New installer:** one window with Install, Update and Uninstall.
+- Fixes and small improvements.
+
 ## New in v1.10.2
 
 
