@@ -19,9 +19,9 @@ if (-not ($Text -or $RunnerDir -or $Uninstall -or $IncludeRadio)) {
 $code = 0
 try {
     $target = Find-ViseDir $RunnerDir
-    if (-not $target -and $RunnerDir) { throw "There is no vise_core.dll in $RunnerDir. Name the folder with vodka.exe and vise_core.dll." }
+    if (-not $target -and $RunnerDir) { throw "There is no vise_core.dll in $RunnerDir. Name the folder that has vise_core.dll." }
     if (-not $target) {
-        $target = Find-ViseDir (Read-Host 'Enter your VODKA folder (the one with vodka.exe and vise_core.dll)')
+        $target = Find-ViseDir (Read-Host 'Enter the folder of your launcher that has vise_core.dll (VODKA, Tequila, LarpMoreBetter, larp)')
         if (-not $target) { throw 'There is no vise_core.dll in that folder. Install VISE 0.9.5 or newer first.' }
     }
     Write-Host "$($setup.title) $($setup.version)" -ForegroundColor Cyan

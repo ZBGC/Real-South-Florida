@@ -1,8 +1,13 @@
 ﻿# engine.ps1 - the part of the installer that does the work. The window and the text mode both use it.
-# It copies the mod into VODKA or takes it out again, and never touches a file of the game itself.
+# It copies the mod into the folder of the launcher (VODKA, Tequila, LarpMoreBetter, larp) or takes it out again, and never touches a file of the game itself.
 
-function Get-VodkaPaths {
-    try { return (Get-Content -LiteralPath (Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json') -Raw -ErrorAction Stop | ConvertFrom-Json).paths } catch { return $null }
+# What the launchers on this PC have saved about their folders. VODKA first, then Tequila and others with the same kind of file.
+function Get-LauncherPaths {
+    $files = @((Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json'), (Join-Path $env:APPDATA 'app.tequila.launcher\launcher-config.json'))
+    try { $files += @(Get-ChildItem -LiteralPath $env:APPDATA -Directory -Filter 'app.*' -ErrorAction Stop | ForEach-Object { Join-Path $_.FullName 'launcher-config.json' }) } catch {}
+    foreach ($f in ($files | Select-Object -Unique)) {
+        try { $p = (Get-Content -LiteralPath $f -Raw -ErrorAction Stop | ConvertFrom-Json).paths; if ($p) { $p } } catch {}
+    }
 }
 
 # The folder with vise_core.dll, or nothing. A folder you name yourself is the only one that is looked at.
@@ -10,9 +15,10 @@ function Find-ViseDir([string]$hint) {
     $candidates = @()
     if ($hint) { $candidates += $hint }
     else {
-        $paths = Get-VodkaPaths
-        if ($paths -and $paths.larpExe) { try { $candidates += (Split-Path -Parent $paths.larpExe) } catch {} }
+        foreach ($p in @(Get-LauncherPaths)) { if ($p.larpExe) { try { $candidates += (Split-Path -Parent $p.larpExe) } catch {} } }
         $candidates += (Join-Path $env:LOCALAPPDATA 'VODKA')
+        # the installer was extracted into the launcher's own folder
+        $here = Split-Path -Parent $PSScriptRoot; $candidates += $here; $up = Split-Path -Parent $here; if ($up) { $candidates += $up }
     }
     foreach ($c in $candidates) {
         foreach ($d in @($c, (Join-Path $c 'bin'))) {
@@ -22,17 +28,25 @@ function Find-ViseDir([string]$hint) {
     return $null
 }
 
-# The picture loader looks for data\ttdb next to VODKA. Returns the game folder to link, '' when no link is needed, or $null when the game was not found.
+# The picture loader looks for data\ttdb next to the launcher. Returns the game folder to link, '' when no link is needed, or $null when the game was not found.
 function Find-GameDir([string]$target) {
     if ((Test-Path -LiteralPath (Join-Path $target 'data\ttdb')) -or (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $target) 'game\data\ttdb'))) { return '' }
-    $paths = Get-VodkaPaths
-    foreach ($g in @($(if ($paths) { $paths.gameDir }), 'C:\Games\Grand Theft Auto VI\game')) {
+    $games = @()
+    foreach ($d in @($target, (Split-Path -Parent $target))) {      # LarpMoreBetter writes the game folder into game-dir.txt
+        if ($d) { try { $games += (Get-Content -LiteralPath (Join-Path $d 'game-dir.txt') -TotalCount 1 -ErrorAction Stop).Trim().Trim('"') } catch {} }
+    }
+    foreach ($p in @(Get-LauncherPaths)) { if ($p.gameDir) { $games += [string]$p.gameDir } }
+    foreach ($g in ($games + 'C:\Games\Grand Theft Auto VI\game')) {
         if ($g -and (Test-Path -LiteralPath (Join-Path $g 'data\ttdb'))) { return $g }
     }
     return $null
 }
 
-function Test-GameRunning { return [bool](Get-Process -Name 'vodka' -ErrorAction SilentlyContinue) }
+# The game runs inside vodka.exe, tequila.exe, larp.exe ... Their launchers may stay open.
+function Test-GameRunning {
+    $names = 'vodka', 'tequila', 'larp', 'larpcity', 'larp-city', 'cnf-larp', 'victory', 'vesper', 'minixs'
+    return [bool](Get-Process -Name $names -ErrorAction SilentlyContinue)
+}
 
 function Get-Setup([string]$root) {
     return ([System.IO.File]::ReadAllText((Join-Path $root 'installer\setup.json')) | ConvertFrom-Json)
@@ -84,7 +98,7 @@ function Get-SetupProgress($S) {
 
 function Write-SetupLog($S, [string]$text) { [void]$S.Log.Add(('{0:HH:mm:ss}  {1}' -f (Get-Date), $text)) }
 
-# Only ever deletes below the mods and scripts folders of VODKA
+# Only ever deletes below the mods and scripts folders of the launcher
 function Get-OwnPath([string]$target, [string]$rel) {
     $p = [System.IO.Path]::GetFullPath((Join-Path $target $rel))
     if (-not ($p.StartsWith($target + '\mods\', 'OrdinalIgnoreCase') -or $p.StartsWith($target + '\scripts\', 'OrdinalIgnoreCase')) -or $rel -match '\.\.' -or ($rel.TrimEnd('\', '/') -split '[\\/]').Count -lt 2) { throw "This path does not belong to the mod: $rel" }
@@ -147,9 +161,9 @@ function Get-PlainError($e, [string]$target) {
     $code = $x.HResult -band 0xFFFF
     if ($x -is [System.OperationCanceledException]) { return 'Stopped before the end. The mod is only half installed until you run the installer again.' }
     if ($x -is [System.IO.PathTooLongException]) { return 'The folder of the installer has a very long path. Extract the zip into a short one, such as C:\RealFlorida, and start Install.bat there.' }
-    if ($x -is [System.UnauthorizedAccessException]) { return "Windows does not allow writing here: $($x.Message) Close the game and VODKA, then try again. If it still fails, right-click Install.bat and choose 'Run as administrator'." }
+    if ($x -is [System.UnauthorizedAccessException]) { return "Windows does not allow writing here: $($x.Message) Close the game and its launcher, then try again. If it still fails, right-click Install.bat and choose 'Run as administrator'." }
     if ($code -eq 112 -or $code -eq 39) { return 'The drive is full. Free some space, then press Install again.' }
-    if ($code -eq 32 -or $code -eq 33) { return "A file is still in use: $($x.Message) Close the game and VODKA, then press Install again." }
+    if ($code -eq 32 -or $code -eq 33) { return "A file is still in use: $($x.Message) Close the game and its launcher, then press Install again." }
     return $x.Message
 }
 

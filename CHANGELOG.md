@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.10.4] - 2026-12-24
+- **New installer.** It finds Tequila as well as VODKA, and the folder it is started from.
+
 ## [1.10.3] - 2026-12-24
 - **Fix: missing names with VISE 0.9.9.** That version counts the clothing names of Real Brands VI twice, so 228 names found no place. Both mods now share the lists so that all names fit.
 - **Sedano's** on the map in Miami Beach.

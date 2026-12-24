@@ -68,7 +68,7 @@ function Update-Ready($u, $setup, $st, [string]$said, [string]$more) {
     foreach ($n in 'Install', 'Update', 'Remove') { $u[$n].IsEnabled = $false; $u[$n].Tag = $null }
     $u.Busy.Visibility = 'Collapsed'; $u.Ready.Visibility = 'Visible'
     if (-not $st.Target) {
-        Set-Text $u.Line 'VODKA was not found on this PC.'; Set-Text $u.More 'Choose the folder with vodka.exe and vise_core.dll. If there is no vise_core.dll, install VISE 0.9.5 or newer first.'
+        Set-Text $u.Line 'VISE was not found on this PC.'; Set-Text $u.More 'Choose the folder of your launcher (VODKA, Tequila, LarpMoreBetter or larp) that has vise_core.dll. If there is no vise_core.dll, install VISE 0.9.5 or newer first.'
         $u.Folder.Visibility = 'Collapsed'; $u.Change.Content = 'Choose the folder'; $u.Change.Margin = '-8,0,0,0'; return
     }
     $u.Folder.Visibility = 'Visible'; $u.Folder.Text = $st.Target; $u.Folder.ToolTip = $st.Target; $u.Change.Content = 'Change'; $u.Change.Margin = '0'
@@ -110,8 +110,8 @@ function Show-SetupWindow([string]$root, $setup) {
     $script:u = New-SetupWindow $root $setup; Update-Ready $u $setup $st '' ''
     $u.Min.Add_Click({ $u.Window.WindowState = 'Minimized' }); $u.Close.Add_Click({ $u.Window.Close() })
     $u.Change.Add_Click({
-        $p = Select-Folder 'Choose your VODKA folder (the one with vodka.exe and vise_core.dll)'
-        if ($p) { $f = Find-ViseDir $p; if ($f) { $st.Target = $f; Update-Ready $u $st.Setup $st '' '' } else { Update-Ready $u $st.Setup $st 'That folder has no vise_core.dll.' 'Choose the folder with vodka.exe and vise_core.dll. If VISE is not installed yet, install it first.' } }
+        $p = Select-Folder 'Choose the folder of your launcher that has vise_core.dll (VODKA, Tequila, LarpMoreBetter, larp)'
+        if ($p) { $f = Find-ViseDir $p; if ($f) { $st.Target = $f; Update-Ready $u $st.Setup $st '' '' } else { Update-Ready $u $st.Setup $st 'That folder has no vise_core.dll.' 'Choose the folder of your launcher (VODKA, Tequila, LarpMoreBetter or larp) that has vise_core.dll. If VISE is not installed yet, install it first.' } }
     })
     $u.Install.Add_Click({ Start-Work $u $st $false }); $u.Update.Add_Click({ Start-Work $u $st $false })
     $u.Remove.Add_Click({ if ([System.Windows.MessageBox]::Show($u.Window, "Remove $($st.Setup.title) from the game?", $st.Setup.title, 'YesNo', 'Question', 'No') -eq 'Yes') { Start-Work $u $st $true } })
