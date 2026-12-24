@@ -1,4 +1,4 @@
-# Install.ps1 - Installs Real South Florida v1.10.1.
+# Install.ps1 - Installs Real South Florida v1.10.2.
 [CmdletBinding()]
 param([string]$RunnerDir)
 $ErrorActionPreference = 'Stop'
@@ -82,7 +82,7 @@ if (-not $target) {
     if (-not $target) { throw 'Could not find vise_core.dll and plugins\vise-luau.asi in that folder. Install VISE 0.9.5+ first.' }
 }
 
-Write-Host "Installing Real South Florida v1.10.1 (562 real names and logo map pins) into: $target" -ForegroundColor Cyan
+Write-Host "Installing Real South Florida v1.10.2 (562 real names and logo map pins) into: $target" -ForegroundColor Cyan
 
 # 1. Install Luau scripts
 $scriptsDir = Join-Path $target 'scripts'
@@ -137,4 +137,18 @@ if (Test-Path -LiteralPath $oldMod) {
     Write-Host 'NOTE: mods\RealPlaces_BySFXenzo.asi was detected. Disable or remove it so it does not conflict.' -ForegroundColor Yellow
 }
 
-Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.10.1 loaded" with 562 labels.' -ForegroundColor Green
+# Windows checks every new file the first time a program opens it. The game reads all pictures while it starts, and that
+# check made the first start so slow that no picture showed up. Opening them all once here gets it done before the game runs.
+$pictures = @([System.IO.Directory]::GetFiles((Join-Path $target 'mods\textures'), '*.dgtex', [System.IO.SearchOption]::AllDirectories))
+Write-Host "Preparing $($pictures.Count) pictures, so the game shows them on the first start (can take a minute) ..." -ForegroundColor Cyan
+$workers = [runspacefactory]::CreateRunspacePool(1, 4); $workers.Open()
+$jobs = foreach ($part in 0..3) {
+    $ps = [powershell]::Create(); $ps.RunspacePool = $workers
+    [void]$ps.AddScript({ param($all, $part) for ($i = $part; $i -lt $all.Count; $i += 4) { try { [void][System.IO.File]::ReadAllBytes($all[$i]) } catch {} } }).AddArgument($pictures).AddArgument($part)
+    [pscustomobject]@{ Shell = $ps; Handle = $ps.BeginInvoke() }
+}
+foreach ($job in $jobs) { [void]$job.Shell.EndInvoke($job.Handle); $job.Shell.Dispose() }
+$workers.Close()
+Write-Host '  [OK] Pictures ready' -ForegroundColor Green
+
+Write-Host 'Done! Start GTA VI and check vise.log for "[RealSouthFlorida] v1.10.2 loaded" with 562 labels.' -ForegroundColor Green

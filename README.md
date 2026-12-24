@@ -16,9 +16,14 @@ Part of the **Real Miami Suite**:
 
 ---
 
+## New in v1.10.2
+
+
+- **Fix:** some parts of the scenery along the coast vanished when the camera was close to them.
+- Fixes and small improvements, and the installer prepares the pictures so they show on the first start.
+
 ## New in v1.10.1
 
-![New in v1.10.1](docs/whats_new.jpg)
 ![Real city logos](docs/preview_v1101_city_logos.jpg)
 
 - **Real city logos:** when you enter a district, the art now shows the real place. All 48 are redrawn, 24 with the official seal, logo or badge: Homestead, Hialeah, Doral, Fort Lauderdale, Key West, Naples, Miami-Dade, Everglades and more. They show the first time you enter; with rubidadium's [Show Me The Logos](https://github.com/rubidadium/show-me-the-logos) they show every time.

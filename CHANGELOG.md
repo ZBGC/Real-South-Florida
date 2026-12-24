@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.10.2] - 2026-12-23
+- **Fix:** some parts of the scenery along the coast vanished when the camera was close to them.
+- Fixes and small improvements, and the installer prepares the pictures so they show on the first start.
+
 ## [1.10.1] - 2026-12-23
 - **Real city logos:** when you enter a district, the art now shows the real place. All 48 are redrawn, 24 with the official seal, logo or badge: Homestead, Hialeah, Doral, Fort Lauderdale, Key West, Naples, Miami-Dade, Everglades and more. They show the first time you enter; with rubidadium's [Show Me The Logos](https://github.com/rubidadium/show-me-the-logos) they show every time.
 - Bank and gas names on the map match the real signs: Fleeca is TD Bank, ShoreFront is Truist, Druthers is Regions, Xero is Exxon, RON is Shell and Globe Oil is Gulf.
