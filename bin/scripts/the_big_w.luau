@@ -9,7 +9,7 @@
 -- Everything the script makes (props, food trucks, people, Big Ben, blip, prompts, radio, camera sway) is
 -- removed again when you leave, when the script reloads and when it unloads.
 
-local VERSION = "1.5.4"
+local VERSION = "1.5.5"
 local TAG = "[TheBigW] "
 
 local ok_cfg, Config = pcall(require, "big_w_config")
@@ -125,10 +125,10 @@ local place = {
     z = load_value("z", D.z),
     h = load_value("h", math.rad(D.heading_deg)),
 }
--- Once: whoever still has an old default place gets the new one. A place you chose yourself stays.
-if load_value("spot_ver", 0) < 4 then
-    for _, old in ipairs({ { 124.0, 4378.0 }, { 270.0, 4369.0 } }) do
-        if math.abs(place.x - old[1]) < 1.0 and math.abs(place.y - old[2]) < 1.0 then
+-- Once: whoever still has an old default place (including the v1.0 beach spot) gets the New River waterfront. A custom spot stays.
+if load_value("spot_ver", 0) < 5 then
+    for _, old in ipairs({ { 124.0, 4378.0 }, { 270.0, 4369.0 }, { 625.0, 4050.0 } }) do
+        if math.abs(place.x - old[1]) < 2.0 and math.abs(place.y - old[2]) < 2.0 then
             place = { x = D.x, y = D.y, z = D.z, h = math.rad(D.heading_deg) }
             for _, k in ipairs(SAVE_KEYS) do
                 save_value(k, place[k])
@@ -139,7 +139,7 @@ if load_value("spot_ver", 0) < 4 then
     if load_value("volume", 0.8) < 1.0 then
         save_value("volume", 1.0)            -- louder since 1.5.0
     end
-    save_value("spot_ver", 4)
+    save_value("spot_ver", 5)
 end
 local opt = {
     open = load_value("open", true),
@@ -232,8 +232,9 @@ end
 
 local function find_object(w)
     local key = model_key(w.model)
+    local rad = w.radius or (string.sub(w.model, 1, 5) == "bigw_" and 4.5 or 0.45)
     for pass = 1, 2 do
-        local h = N("OBJECT::GET_CLOSEST_OBJECT_OF_TYPE", "v3,f32,u64,u64,b->h", w.x, w.y, w.z, w.radius or 0.35, key, NO_KEY, pass == 1)
+        local h = N("OBJECT::GET_CLOSEST_OBJECT_OF_TYPE", "v3,f32,u64,u64,b->h", w.x, w.y, w.z, rad, key, NO_KEY, pass == 1)
         if valid(h) and not owned[h] then
             return h
         end
@@ -278,6 +279,8 @@ local function settle_object(w, h)
         N("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", h, true)
         if w.ghost then
             N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", h, false)
+        else
+            N("ENTITY::SET_ENTITY_VISIBLE", "h,b->", h, true)
         end
     end
     if w.build then
@@ -1651,13 +1654,16 @@ local function open_menu(food)
     })
     if not ok or shown ~= true then
         log_once("menu", "the order menu did not open: " .. tostring(ok and why or shown))
+        -- Fallback: serve the signature drink/dish directly so pressing F always works!
+        local fb_idx = food and 6 or 1
+        wanted_order = fb_idx
     end
 end
 
 -- The game's own lock-on button (as its bartenders have): shown only while you are locked on to Jaden.
 local ORDER_LABEL = 0x747EA558   -- the game's own word "Order"
 local LOCKON_Y = 0x09A92B8B      -- input_interact_lockon_y
-local lock = { id = nil, words = nil, shown = nil, bad = 0, again = 0.0 }
+local lock = { id = nil, words = nil, shown = nil, bad = 0, again = 0.0, was_down = false }
 
 local function lock_drop()
     if lock.id then
@@ -1722,13 +1728,21 @@ local function locked_on()
     return buffer.tostring(out)
 end
 
--- The game does not report a press on this kind of button on every setup, so the control and the key behind it count too.
+-- Edge-triggered IS_CONTROL_PRESSED + IS_DISABLED_CONTROL_PRESSED catches quick F / Y taps even when script ticks skip a frame.
 local function order_pressed()
+    local down = (N("PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, LOCKON_Y) == true)
+        or (N("PAD::IS_DISABLED_CONTROL_PRESSED", "i32,u32->b", 0, LOCKON_Y) == true)
+    local edge = down and not lock.was_down
+    lock.was_down = down
     if lock.id and N("HUD::_UI_PROMPT_IS_JUST_PRESSED", "i32->b", lock.id) == true then
         return "button"
     end
-    if N("PAD::IS_CONTROL_JUST_PRESSED", "i32,u32->b", 0, LOCKON_Y) == true then
+    if edge then
         return "control"
+    end
+    if N("PAD::IS_CONTROL_JUST_PRESSED", "i32,u32->b", 0, LOCKON_Y) == true
+        or N("PAD::IS_DISABLED_CONTROL_JUST_PRESSED", "i32,u32->b", 0, LOCKON_Y) == true then
+        return "control_jp"
     end
     local input = vise.input
     if type(input) == "table" then
@@ -1747,11 +1761,13 @@ end
 local function tick_lock(dt)
     lock.again = lock.again - dt
     if state ~= "open" or not me.ped or player_vehicle() or (GameUI.is_menu_open and GameUI.is_menu_open()) then
+        lock.was_down = false
         lock_hide()
         return
     end
     local who = locked_on()
     if who == nil or jaden == nil or who ~= jaden then
+        lock.was_down = false
         lock_hide()                  -- nobody else here takes orders, the dog least of all
         return
     end
@@ -1767,9 +1783,22 @@ local function tick_lock(dt)
     end
 end
 
--- The food trucks have nobody to lock on to, so they keep the game's walk-up button.
+-- Walk-up prompts: Order Drinks right at Jaden's bar counter (no lock-on needed!) + Order Food at the food trucks.
 local function open_prompts()
-    if not ok_ui or #prompts > 0 or not opt.truck then
+    if not ok_ui or #prompts > 0 then
+        return
+    end
+    local bx, by = to_world(1.15, 0.72)
+    local ok_b, hb, why_b = pcall(GameUI.prompt, { at = { x = bx, y = by, z = floor_z + DECK_TOP + 1.25 }, text = "Order Drinks", on_press = function()
+        food_menu = false
+        asked.menu = true
+    end })
+    if ok_b and hb then
+        prompts[#prompts + 1] = hb
+    else
+        log_once("prompt_bar", "the bar drink button could not be made: " .. tostring(ok_b and why_b or hb))
+    end
+    if not opt.truck then
         return
     end
     local tp = Layout.truck_prompt or { x = Layout.truck.x + 2.4, y = Layout.truck.y, z = 1.4 }
@@ -2210,6 +2239,16 @@ vise.ui.on_menu(function()
         if vise.ui.button("Set GPS") then
             asked.gps = true
         end
+        if state == "open" then
+            if vise.ui.button("Order a Bluey ($18)") then
+                wanted_order = 1
+            end
+            vise.ui.same_line()
+            if vise.ui.button("Drink Menu") then
+                food_menu = false
+                asked.menu = true
+            end
+        end
         vise.ui.separator()
         if vise.ui.button("New River (Las Olas)") then
             asked.preset = "river"
@@ -2264,6 +2303,9 @@ do
             end)
             page:add_action("warp", "Take Me There", "Moves you straight to the bar", function()
                 asked.warp = true
+            end)
+            page:add_action("bluey", "Order a Bluey", "Jaden hands you a cold Bluey to hold, drink or toss", function()
+                wanted_order = 1
             end)
             page:add_action("dog", "Big Ben: Next Breed", "Another dog, remembered for next time", function()
                 asked.dog = true

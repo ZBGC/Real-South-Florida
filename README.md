@@ -16,6 +16,10 @@ Part of the **Real Miami Suite**:
 
 ---
 
+## New in v1.10.5
+
+- **Interaction & placement fixes:** improved prompt responsiveness on keyboard and controller, tightened custom prop loading and placement handling, and refreshed installer metadata for Real Florida Overhaul v2.9.6.
+
 ## New in v1.10.4
 
 - **New installer.** It finds Tequila as well as VODKA, and the folder it is started from.

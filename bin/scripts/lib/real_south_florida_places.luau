@@ -1,4 +1,4 @@
--- Real South Florida v1.10.4 - Place, Park, Landmark, Street & Highway Configuration
+-- Real South Florida v1.10.5 - Place, Park, Landmark, Street & Highway Configuration
 -- Edit any replacement name below or toggle any category on/off.
 -- Save this file while the game runs (or restart) to apply changes.
 -- Uses VISE's 1,024-slot VISE::_SET_TEXT_LABEL store (with automatic gameui.text_override fallback)
