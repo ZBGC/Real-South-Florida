@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.10.6] - 2026-12-25
+- **Real Miami gyms on the map:** renamed GTA VI's gyms, memberships, cafes, and social handles to **Equinox**, **Crunch Fitness** (`@CrunchGym`), **Planet Fitness** (`@PlanetFitness`), and **YouFit**.
+- **Native menu & placement polish:** improved interaction menu handling, placement alignment, and installer metadata for Real Florida Overhaul v2.9.7.
+
 ## [1.10.5] - 2026-12-25
 - **Interaction & placement fixes:** improved prompt responsiveness on keyboard and controller, tightened custom prop loading and placement handling, and refreshed installer metadata for Real Florida Overhaul v2.9.6.
 

@@ -448,6 +448,20 @@ Config.categories = {
         { orig = "Xero Gas - Tequesta", name = "Exxon - Brickell", hashes = { 0x814F47AF } },
         { orig = "Xero Gas - Waning Sands", name = "Exxon - Fort Lauderdale", hashes = { 0x1BBE2197 } },
         { orig = "Xero Gas - Washington Beach", name = "Exxon - Mid-Beach", hashes = { 0x4320775C } },
+        -- Real-Life South Florida Gyms (Equinox, Crunch Fitness, Planet Fitness, YouFit)
+        { orig = "Ajax Gym", name = "Equinox", hashes = { 0x469F4711 } },
+        { orig = "Ajax Gym Membership", name = "Equinox Membership", hashes = { 0x025DE394, 0xF3B6AD52 } },
+        { orig = "Ajax Gym Job", name = "Equinox Job", hashes = { 0x0A8E1B9E } },
+        { orig = "Ajax Gym Poolside Bar", name = "Equinox Poolside Bar", hashes = { 0x8F0FD7F0 } },
+        { orig = "Ajax Gym Deli/Cafe", name = "Equinox Cafe", hashes = { 0xAF3BC026 } },
+        { orig = "Ajax Gym / Lawton Theater", name = "Equinox / Fillmore Miami Beach", hashes = { 0xE4458B5B } },
+        { orig = "Dynamix Fitness", name = "Crunch Fitness", hashes = { 0x835D0B97, 0x85D4D1DB, 0xA5D2A9D0 } },
+        { orig = "@DynamixFitness", name = "@CrunchGym", hashes = { 0x80AC6DDB } },
+        { orig = "Dynamix Fitness Membership", name = "Crunch Fitness Membership", hashes = { 0xB840268A } },
+        { orig = "Venus Fitness", name = "Planet Fitness", hashes = { 0x3F8A4431, 0x91C6153B } },
+        { orig = "@VenusGym", name = "@PlanetFitness", hashes = { 0x5E3BA099 } },
+        { orig = "Venus Fitness Membership", name = "Planet Fitness Membership", hashes = { 0x05E94F24, 0xE51DAB4D } },
+        { orig = "Bayside Gym", name = "YouFit", hashes = { 0xEF366A09 } },
     },
 }
 

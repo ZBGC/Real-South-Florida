@@ -115,7 +115,7 @@ local function save_value(key, v)
 end
 
 local PRESETS = Config.presets or {
-    river = { name = "New River Waterfront (Las Olas)", x = 250.0, y = 4382.0, z = 2.6, heading_deg = 105.0, floor = 2.62 },
+    river = { name = "New River Waterfront (Las Olas)", x = 250.0, y = 4382.0, z = 2.6, heading_deg = -75.0, floor = 2.62 },
     beach = { name = "Fort Lauderdale Beach", x = 625.0, y = 4050.0, z = 4.2, heading_deg = -72.3 },
 }
 local D = Config.default_place or PRESETS.river
@@ -125,9 +125,9 @@ local place = {
     z = load_value("z", D.z),
     h = load_value("h", math.rad(D.heading_deg)),
 }
--- Once: whoever still has an old default place (including the v1.0 beach spot) gets the New River waterfront. A custom spot stays.
-if load_value("spot_ver", 0) < 5 then
-    for _, old in ipairs({ { 124.0, 4378.0 }, { 270.0, 4369.0 }, { 625.0, 4050.0 } }) do
+-- Once: whoever still has an old default place (including the v1.0 beach spot or v1.5.5 reversed river heading) gets the updated New River waterfront. A custom spot stays.
+if load_value("spot_ver", 0) < 6 then
+    for _, old in ipairs({ { 124.0, 4378.0 }, { 270.0, 4369.0 }, { 625.0, 4050.0 }, { 250.0, 4382.0 } }) do
         if math.abs(place.x - old[1]) < 2.0 and math.abs(place.y - old[2]) < 2.0 then
             place = { x = D.x, y = D.y, z = D.z, h = math.rad(D.heading_deg) }
             for _, k in ipairs(SAVE_KEYS) do
@@ -139,7 +139,7 @@ if load_value("spot_ver", 0) < 5 then
     if load_value("volume", 0.8) < 1.0 then
         save_value("volume", 1.0)            -- louder since 1.5.0
     end
-    save_value("spot_ver", 5)
+    save_value("spot_ver", 6)
 end
 local opt = {
     open = load_value("open", true),
@@ -1474,7 +1474,6 @@ local function take_order(index)
     end
     local full = held ~= nil or holding(me.ped)
     if full and #keep_up.tray >= 5 then
-        notify("The Big W", "There are five more waiting for you already.", 4)
         return
     end
     if not pay(item.price or 0) then
@@ -1505,7 +1504,6 @@ local function take_order(index)
             end
         end
     end
-    notify("The Big W", item.name .. " is on the bar. You get it as soon as your hand is free.", 4)
 end
 
 function keep_up.tick_tray(dt)

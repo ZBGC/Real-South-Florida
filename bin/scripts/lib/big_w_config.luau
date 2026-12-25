@@ -9,7 +9,7 @@ local Config = {}
 Config.presets = {
     river = {
         name = "New River Waterfront (Las Olas)",
-        x = 250.0, y = 4382.0, z = 2.6, heading_deg = 105.0,
+        x = 250.0, y = 4382.0, z = 2.6, heading_deg = -75.0,
         floor = 2.62,            -- the bank slopes to the water: the floor lies level with the sidewalk
     },
     beach = {
