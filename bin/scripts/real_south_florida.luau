@@ -1,5 +1,5 @@
 --!strict
--- Real South Florida v1.11.1
+-- Real South Florida v1.11.2
 -- Crash-free full-length South Florida / Miami place, park, landmark, street & highway names
 -- (520 labels via VISE's dedicated 1,024-slot VISE::_SET_TEXT_LABEL store with automatic
 -- overflow to vise.gameui.text_override, auto 10-language localization via LOCALIZATION::GET_CURRENT_LANGUAGE)
@@ -7,7 +7,7 @@
 -- + 10 native .dgtex custom map blips (0 picture_bind slots!).
 -- License: MIT
 
-local VERSION = "1.11.1"
+local VERSION = "1.11.2"
 local TAG = "[RealSouthFlorida] "
 
 local ok_cfg, Config = pcall(require, "real_south_florida_places")

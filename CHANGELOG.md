@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.11.2] - 2026-12-26
+- **Synced v3.1.0 Release Alignment:** updated script version headers, `vise.mod.json`, and `Install.bat` to `1.11.2`.
+
 ## [1.11.1] - 2026-12-26
 - **Synced Script Headers & Persistent User Config:** updated header comments and `VERSION` strings to `1.11.1`, added optional `scripts/lib/user_real_south_florida.luau` override loading (preserved across updates), and refreshed `Install.bat`.
 
