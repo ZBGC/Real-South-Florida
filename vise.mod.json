@@ -1,0 +1,8 @@
+{
+  "schema": "vise.mod.v1",
+  "id": "real-south-florida",
+  "name": "Real South Florida",
+  "version": "1.11.0",
+  "entry": "scripts/real_south_florida.luau",
+  "load_order": 10
+}

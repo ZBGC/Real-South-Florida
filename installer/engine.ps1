@@ -115,7 +115,7 @@ function Remove-OwnFolder([string]$path) {
     [System.IO.Directory]::Delete($path, $true)
 }
 
-# Gives VISE 1,024 places for names. Every other line of vise.ini stays exactly as it is.
+# Gives VISE 4,096 places for names and a 2,048 KiB store (VISE v1.0.0+; older VISE clamps to 1,024 cleanly). Every other line of vise.ini stays untouched.
 function Set-ViseNames([string]$target) {
     $ini = Join-Path $target 'vise.ini'; $enc = [System.Text.Encoding]::GetEncoding(28591)
     $text = if ([System.IO.File]::Exists($ini)) { [System.IO.File]::ReadAllText($ini, $enc) } else { '' }
@@ -130,12 +130,13 @@ function Set-ViseNames([string]$target) {
     if ($end -lt 0) { $end = $lines.Count }
     while ($end -gt $start + 1 -and -not $lines[$end - 1].Trim()) { $end-- }
     $changed = $false
-    foreach ($key in @('text_label_max_overrides', 'text_label_store_kib')) {
-        $found = $false
+    $want = [ordered]@{ text_label_max_overrides = 4096; text_label_store_kib = 2048 }
+    foreach ($key in $want.Keys) {
+        $val = $want[$key]; $found = $false
         for ($i = $start + 1; $i -lt $end; $i++) {
-            if ($lines[$i].Trim() -match "^$key\s*=\s*(\d+)") { $found = $true; if ([long]$Matches[1] -lt 1024) { $lines[$i] = "$key = 1024"; $changed = $true } }
+            if ($lines[$i].Trim() -match "^$key\s*=\s*(\d+)") { $found = $true; if ([long]$Matches[1] -lt $val) { $lines[$i] = "$key = $val"; $changed = $true } }
         }
-        if (-not $found) { $lines.Insert($end, "$key = 1024"); $end++; $changed = $true }
+        if (-not $found) { $lines.Insert($end, "$key = $val"); $end++; $changed = $true }
     }
     if ($changed) { [System.IO.File]::WriteAllText($ini, ($lines -join $nl), $enc) }
     return $changed

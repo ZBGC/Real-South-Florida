@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.11.0] - 2026-12-26
+- **VISE v1.0.0 ready:** updated installer to set `text_label_max_overrides = 4096` and `text_label_store_kib = 2048` in `vise.ini`, added schema-valid `vise.mod.json` (`vise.mod.v1`) for VISE Manager installs, and synced version metadata with Real Florida Overhaul v3.0.0.
+
 ## [1.10.6] - 2026-12-25
 - **Real Miami gyms on the map:** renamed GTA VI's gyms, memberships, cafes, and social handles to **Equinox**, **Crunch Fitness** (`@CrunchGym`), **Planet Fitness** (`@PlanetFitness`), and **YouFit**.
 - **Native menu & placement polish:** improved interaction menu handling, placement alignment, and installer metadata for Real Florida Overhaul v2.9.7.
