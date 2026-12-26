@@ -1,5 +1,5 @@
 --!strict
--- Real South Florida v1.10.5
+-- Real South Florida v1.11.1
 -- Crash-free full-length South Florida / Miami place, park, landmark, street & highway names
 -- (520 labels via VISE's dedicated 1,024-slot VISE::_SET_TEXT_LABEL store with automatic
 -- overflow to vise.gameui.text_override, auto 10-language localization via LOCALIZATION::GET_CURRENT_LANGUAGE)
@@ -7,13 +7,27 @@
 -- + 10 native .dgtex custom map blips (0 picture_bind slots!).
 -- License: MIT
 
-local VERSION = "1.11.0"
+local VERSION = "1.11.1"
 local TAG = "[RealSouthFlorida] "
 
 local ok_cfg, Config = pcall(require, "real_south_florida_places")
 if not ok_cfg or type(Config) ~= "table" then
     vise.log(TAG .. "ERROR: could not load scripts/lib/real_south_florida_places.luau: " .. tostring(Config))
     return
+end
+
+local ok_user, UserCfg = pcall(require, "user_real_south_florida")
+if ok_user and type(UserCfg) == "table" then
+    for k, v in pairs(UserCfg) do
+        if k == "enabled" and type(v) == "table" and type((Config :: any).enabled) == "table" then
+            for ek, ev in pairs(v) do
+                (Config :: any).enabled[ek] = ev
+            end
+        elseif k ~= "categories" then
+            (Config :: any)[k] = v
+        end
+    end
+    vise.log(TAG .. "Loaded user overrides from scripts/lib/user_real_south_florida.luau")
 end
 
 local ok_i18n, I18n = pcall(require, "real_south_florida_i18n")

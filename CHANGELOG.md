@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.11.1] - 2026-12-26
+- **Synced Script Headers & Persistent User Config:** updated header comments and `VERSION` strings to `1.11.1`, added optional `scripts/lib/user_real_south_florida.luau` override loading (preserved across updates), and refreshed `Install.bat`.
+
 ## [1.11.0] - 2026-12-26
 - **VISE v1.0.0 ready:** updated installer to set `text_label_max_overrides = 4096` and `text_label_store_kib = 2048` in `vise.ini`, added schema-valid `vise.mod.json` (`vise.mod.v1`) for VISE Manager installs, and synced version metadata with Real Florida Overhaul v3.0.0.
 
