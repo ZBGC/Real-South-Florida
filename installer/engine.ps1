@@ -404,6 +404,13 @@ function Invoke-Install($S) {
         } catch {}
         if ($S.ToRead -gt $texCap) { [void]$S.Notes.Add(('All your mods together have {0:N0} MB of pictures, exceeding VISE''s {1:N0} MB texture pool limit. Update to VISE 1.0.0+ or uncheck parts in Customize.' -f ($S.ToRead / 1MB), ($texCap / 1MB))) }
         foreach ($m in @('RealPlaces_BySFXenzo.asi', 'RealBrands_BySFXenzo.asi')) { if (Test-Path -LiteralPath (Join-Path $target "mods\$m")) { [void]$S.Notes.Add("The old mod mods\$m is still there and can crash the game. Remove it.") } }
+        # LARP 0.9 starts from its main folder and does not look into bin, where its launcher still puts VISE
+        $up = Split-Path -Parent $target
+        if ((Split-Path -Leaf $target) -eq 'bin' -and $up -and -not (Test-Path -LiteralPath (Join-Path $target 'larp.exe')) -and (Test-Path -LiteralPath (Join-Path $up 'larp.exe'))) {
+            [void]$S.Notes.Add("This version of LARP starts from its main folder and does not look into bin, so the game cannot see VISE or this mod there. Install VISE into $up and then run Install.bat again.")
+        }
+        # The game keeps drive G: for itself: VISE cannot read models from there, only pictures
+        if ($target -match '^[Gg]:') { [void]$S.Notes.Add('Your launcher is on drive G:. GTA VI keeps that drive letter for itself, so car badges, signs and shoes cannot load from there. Move the launcher folder to another drive, for example C: or D:.') }
         if ($null -eq $S.GameDir) { [void]$S.Notes.Add('The game folder was not found. If the pictures do not show, run this again and choose it.') }
         if ($skippedParts.Count -or $S.SkipVehicleNames) { [void]$S.Notes.Add('Your part choices were saved and will be remembered automatically on future updates.') }
         foreach ($n in $S.Notes) { Write-SetupLog $S "NOTE: $n" }

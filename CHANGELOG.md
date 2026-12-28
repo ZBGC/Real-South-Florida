@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.11.4] - 2026-12-27
+- **The installer** tells you when LARP 0.9 cannot see VISE, and when the launcher is on drive G:, where car badges, signs and shoes cannot load.
+
 ## [1.11.3] - 2026-12-26
 - **Synced v3.2.0 Release Alignment:** updated script version headers, `vise.mod.json`, and `Install.bat` to `1.11.3`.
 
