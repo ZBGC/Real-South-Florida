@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.11.6] - 2026-12-29
+- **The installer** tells you when your VISE is older than 1.2.1.
+
 ## [1.11.5] - 2026-12-28
 - **The installer** tells you when your VISE is older than 1.1.0, which can leave far buildings black and signs white, and when your launcher also has a Native version, where VISE cannot load signs, badges and pictures yet.
 

@@ -400,7 +400,7 @@ function Invoke-Install($S) {
         try {
             $v = [version](([System.IO.File]::ReadAllText((Join-Path $target 'vise-bundle.json')) | ConvertFrom-Json).version)
             if ($v -ge [version]'1.0.0') { $texCap = 2048MB }
-            if ($v -lt [version]'1.1.0') { [void]$S.Notes.Add("Your VISE is $v. Versions before 1.1.0 can leave far buildings black, signs white and cars without their pictures. Update VISE.") }
+            if ($v -lt [version]'1.2.1') { [void]$S.Notes.Add("Your VISE is $v. Versions before 1.2.1 can leave far buildings black and signs and car badges white. Update VISE.") }
         } catch {}
         if ($S.ToRead -gt $texCap) { [void]$S.Notes.Add(('All your mods together have {0:N0} MB of pictures, exceeding VISE''s {1:N0} MB texture pool limit. Update to VISE 1.0.0+ or uncheck parts in Customize.' -f ($S.ToRead / 1MB), ($texCap / 1MB))) }
         foreach ($m in @('RealPlaces_BySFXenzo.asi', 'RealBrands_BySFXenzo.asi')) { if (Test-Path -LiteralPath (Join-Path $target "mods\$m")) { [void]$S.Notes.Add("The old mod mods\$m is still there and can crash the game. Remove it.") } }
@@ -409,9 +409,9 @@ function Invoke-Install($S) {
         if ((Split-Path -Leaf $target) -eq 'bin' -and $up -and -not (Test-Path -LiteralPath (Join-Path $target 'larp.exe')) -and (Test-Path -LiteralPath (Join-Path $up 'larp.exe'))) {
             [void]$S.Notes.Add("This version of LARP starts from its main folder and does not look into bin, so the game cannot see VISE or this mod there. Install VISE into $up and then run Install.bat again.")
         }
-        # The Native versions start from their own folder, and VISE cannot replace files of the game there yet
+        # The Native versions start from their own folder, and VISE (up to 1.2.1) cannot replace models of the game there yet
         if ((Split-Path -Leaf $target) -eq 'native' -or (Test-Path -LiteralPath (Join-Path $target 'native\tequila.exe')) -or (Test-Path -LiteralPath (Join-Path $target 'native\darner.exe'))) {
-            [void]$S.Notes.Add('Your launcher can also run the game as Native. VISE cannot load new signs, car badges and pictures there yet, only the real names. Start the Classic version to see everything.')
+            [void]$S.Notes.Add('Your launcher can also run the game as Native. VISE cannot load new signs and car badges there yet. Start the Classic version to see everything.')
         }
         # The game keeps drive G: for itself: VISE cannot read models from there, only pictures
         if ($target -match '^[Gg]:') { [void]$S.Notes.Add('Your launcher is on drive G:. GTA VI keeps that drive letter for itself, so car badges, signs and shoes cannot load from there. Move the launcher folder to another drive, for example C: or D:.') }
