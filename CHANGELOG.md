@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.11.7] - 2026-12-30
+- **Installer in Chinese:** the installer window has a language menu now (English and Simplified Chinese). Made by [Coalmeow](https://github.com/Coalmeow), thank you!
+
 ## [1.11.6] - 2026-12-29
 - **The installer** tells you when your VISE is older than 1.2.1.
 
